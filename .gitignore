@@ -1,0 +1,44 @@
+# Compiled files & archives
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Logs & Crash files
+*.log
+hs_err_pid*
+replay_pid*
+
+# Build tools (Maven & Gradle)
+target/
+pom.xml.*
+release.properties
+bin/
+build/
+.gradle/
+!gradle-wrapper.jar
+
+# IDEs (IntelliJ, Eclipse, NetBeans, VS Code)
+.idea/
+*.iml
+.settings/
+.classpath
+.project
+nbproject/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Ignore Gradle project-specific cache directory
+.gradle
+
+# Ignore Gradle build output directory
+build
+
+# Ignore Kotlin plugin data
+.kotlin
