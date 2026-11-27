@@ -1,0 +1,11 @@
+[
+  {
+    "userId": 0,
+    "firstName": "Alex",
+    "lastName": "Morgan",
+    "userName": "alex.morgan",
+    "hashedPassword": "seeded-hash-trainee",
+    "active": true,
+    "specialization": "YOGA"
+  }
+]

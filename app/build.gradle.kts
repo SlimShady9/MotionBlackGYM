@@ -21,6 +21,30 @@ dependencies {
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
+    implementation ("org.slf4j:slf4j-api:2.0.17")
+
+    implementation("org.apache.logging.log4j:log4j-api:2.24.3")
+    implementation("org.apache.logging.log4j:log4j-core:2.24.3")
+    implementation("org.apache.logging.log4j:log4j-slf4j2-impl:2.24.3")
+
+    compileOnly("org.projectlombok:lombok:1.18.48")
+	annotationProcessor("org.projectlombok:lombok:1.18.48")
+
+	testCompileOnly("org.projectlombok:lombok:1.18.48")
+	testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
+
+	// Spring (core, context, test)
+	implementation("org.springframework:spring-context:7.1.0")
+	testImplementation("org.springframework:spring-test:7.1.0")
+
+
+	// Spring-security crypto
+	implementation("org.springframework.security:spring-security-crypto:7.1.0")
+
+	// Jackson
+	implementation("tools.jackson.core:jackson-databind:3.3.0")
+
+
     // This dependency is used by the application.
     implementation(libs.guava)
 }
@@ -34,7 +58,7 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = "org.example.App"
+    mainClass = "com.epam.App"
 }
 
 tasks.named<Test>("test") {

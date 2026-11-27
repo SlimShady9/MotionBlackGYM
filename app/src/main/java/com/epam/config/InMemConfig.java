@@ -1,0 +1,75 @@
+package com.epam.config;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import com.epam.dao.TraineeDao;
+import com.epam.dao.TrainerDao;
+import com.epam.dao.TrainingDao;
+import com.epam.dao.impl.TraineeDaoInMem;
+import com.epam.dao.impl.TrainerDaoInMem;
+import com.epam.dao.impl.TrainingDaoInMem;
+import com.epam.domain.Trainee;
+import com.epam.domain.Trainer;
+import com.epam.domain.Training;
+import com.epam.storage.UserIdGenerator;
+
+/**
+ * InMemConfig
+ */
+@Configuration
+public class InMemConfig {
+
+    @Bean
+    public static StorageDataPostProcessor storageDataPostProcessor(
+        @Value("${storage.trainees-path}") String traineesPath,
+        @Value("${storage.trainers-path}") String trainersPath,
+        @Value("${storage.trainings-path}") String trainingsPath
+    ) {
+        return new StorageDataPostProcessor(traineesPath, trainersPath, trainingsPath);
+    }
+
+    @Bean
+    public Map<Integer, Training> trainingData() {
+        return new HashMap<>();
+    }
+
+    @Bean
+    public Map<Integer, Trainee> traineeData() {
+        return new HashMap<>();
+    }
+
+    @Bean
+    public Map<Integer, Trainer> trainerData() {
+        return new HashMap<>();
+    }
+
+    @Bean
+    public UserIdGenerator userIdGenerator() {
+        return new UserIdGenerator(
+            trainerData(),
+            traineeData()
+        );
+    }
+
+    @Bean
+    public TrainingDao trainingDao() {
+        return new TrainingDaoInMem();
+    }
+
+    @Bean
+    public TrainerDao trainerDao() {
+        return new TrainerDaoInMem();
+    }
+
+    @Bean
+    public TraineeDao traineeDao() {
+        return new TraineeDaoInMem();
+    }
+
+
+}
