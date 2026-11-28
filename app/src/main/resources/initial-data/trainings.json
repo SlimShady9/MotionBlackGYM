@@ -1,0 +1,11 @@
+[
+  {
+    "trainingId": 1,
+    "traineeId": 0,
+    "trainerId": 2,
+    "trainingName": "Introductory yoga",
+    "trainingType": "YOGA",
+    "date": "2025-01-15T10:00:00Z",
+    "trainingDuration": 3600000
+  }
+]
