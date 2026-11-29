@@ -8,6 +8,8 @@
 plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
     application
+    jacoco
+
 }
 
 repositories {
@@ -59,6 +61,10 @@ java {
 application {
     // Define the main class for the application.
     mainClass = "com.epam.App"
+}
+
+jacoco {
+    toolVersion = "0.8.14"
 }
 
 tasks.named<Test>("test") {
