@@ -11,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.epam.dao.impl.mem.TraineeDaoInMem;
 import com.epam.domain.Trainee;
 import com.epam.domain.exeception.EntityNotFoundException;
 import com.epam.storage.UserIdGenerator;

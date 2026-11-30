@@ -1,4 +1,4 @@
-package com.epam.dao.impl;
+package com.epam.dao.impl.mem;
 
 import java.util.List;
 import java.util.Map;

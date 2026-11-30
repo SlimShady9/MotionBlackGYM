@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +36,10 @@ class ServicesTest {
 
     @BeforeEach
     void setUp() {
-        context = new AnnotationConfigApplicationContext(AppConfig.class);
+        context = new AnnotationConfigApplicationContext();
+        context.getEnvironment().setActiveProfiles("in-memory");
+        context.register(AppConfig.class);
+        context.refresh();
         trainees = context.getBean(TraineeService.class);
         trainers = context.getBean(TrainerService.class);
         trainings = context.getBean(TrainingService.class);
@@ -46,8 +52,8 @@ class ServicesTest {
 
     @Test
     void createsUsersWithUniqueUsernamesAndHashedPasswords() {
-        var trainee = trainees.createTrainee(new CreateTraineeRequest("John", "Smith", TrainingType.YOGA));
-        var trainer = trainers.createTrainer(new CreateTrainerRequest("john", "smith", null, "Gym"));
+        var trainee = trainees.createTrainee(new CreateTraineeRequest("John", "Smith", null, "Gym"));
+        var trainer = trainers.createTrainer(new CreateTrainerRequest("john", "smith", TrainingType.YOGA));
         var savedTrainee = context.getBean(TraineeDao.class).get(trainee.userId()).orElseThrow();
         var savedTrainer = context.getBean(TrainerDao.class).get(trainer.userId()).orElseThrow();
 
@@ -65,18 +71,18 @@ class ServicesTest {
 
     @Test
     void updatesUsersWithoutCollidingWithTheirOwnUsername() {
-        var trainee = trainees.createTrainee(new CreateTraineeRequest("John", "Smith", TrainingType.YOGA));
-        var trainer = trainers.createTrainer(new CreateTrainerRequest("Jane", "Smith", null, "Gym"));
+        var trainee = trainees.createTrainee(new CreateTraineeRequest("John", "Smith", null, "Gym"));
+        var trainer = trainers.createTrainer(new CreateTrainerRequest("Jane", "Smith", TrainingType.YOGA));
 
         var unchanged = trainees.updateTrainee(
-            new UpdateTraineeRequest(trainee.userId(), "John", "Smith", TrainingType.WEIGHTS)
+            new UpdateTraineeRequest(trainee.userId(), "John", "Smith", null, "Gym")
         );
         assertEquals("John.Smith", unchanged.userName());
         var renamed = trainers.updateTrainer(
-            new UpdateTrainerRequest(trainer.userId(), "John", "Smith", null, "New gym")
+            new UpdateTrainerRequest(trainer.userId(), "John", "Smith", TrainingType.WEIGHTS)
         );
         assertEquals("John.Smith1", renamed.userName());
-        assertEquals("New gym", trainers.getTrainer(trainer.userId()).address());
+        assertEquals(TrainingType.WEIGHTS, trainers.getTrainer(trainer.userId()).specialization());
         assertEquals(2, trainees.getAllTrainees().size());
         assertEquals(2, trainers.getAllTrainers().size());
     }
@@ -96,25 +102,65 @@ class ServicesTest {
     @Test
     void supportsTrainingCrudAndRejectsMissingReferencesWithoutModifyingTraining() {
         var created = trainings.createTraining(
-            new CreateTrainingRequest(10, 0, 2, "Yoga", TrainingType.YOGA, null, 1000L)
+            new CreateTrainingRequest(10, List.of(0), 2, "Yoga", TrainingType.YOGA, null, 1000L)
         );
-        assertEquals(0, created.traineeId());
+        assertEquals(List.of(0), created.traineeIds());
         assertEquals(2, created.trainerId());
         assertEquals(2, trainings.getAllTrainings().size());
 
         assertThrows(EntityNotFoundException.class, () -> trainings.updateTraining(
-            new UpdateTrainingRequest(10, 999, 2, "Changed", TrainingType.WEIGHTS, null, 2000L)
+            new UpdateTrainingRequest(10, List.of(0, 999), 2, "Changed", TrainingType.WEIGHTS, null, 2000L)
         ));
         assertEquals("Yoga", trainings.getTraining(10).trainingName());
+        assertEquals(List.of(0), trainings.getTraining(10).traineeIds());
 
         var updated = trainings.updateTraining(
-            new UpdateTrainingRequest(10, 0, 2, "Changed", TrainingType.WEIGHTS, null, 2000L)
+            new UpdateTrainingRequest(10, List.of(0), 2, "Changed", TrainingType.WEIGHTS, null, 2000L)
         );
         assertEquals("Changed", updated.trainingName());
         trainings.deleteTraining(10);
         assertThrows(EntityNotFoundException.class, () -> trainings.getTraining(10));
         assertThrows(EntityNotFoundException.class, () -> trainings.createTraining(
-            new CreateTrainingRequest(11, 0, 999, "Missing trainer", TrainingType.YOGA, null, 1000L)
+            new CreateTrainingRequest(11, List.of(0), 999, "Missing trainer", TrainingType.YOGA, null, 1000L)
         ));
+    }
+
+    @Test
+    void managesMultipleTraineesAndProtectsEachFromDeletion() {
+        var second = trainees.createTrainee(new CreateTraineeRequest("Sam", "Jones", null, "Gym"));
+        var created = trainings.createTraining(
+            new CreateTrainingRequest(10, List.of(0, second.userId()), 2, "Group", TrainingType.YOGA, null, 1000L)
+        );
+        assertEquals(List.of(0, second.userId()), created.traineeIds());
+        assertThrows(IllegalStateException.class, () -> trainees.deleteTrainee(second.userId()));
+
+        var updated = trainings.updateTraining(
+            new UpdateTrainingRequest(10, List.of(second.userId()), 2, "Group", TrainingType.YOGA, null, 1000L)
+        );
+        assertEquals(List.of(second.userId()), updated.traineeIds());
+        assertEquals(List.of(second.userId()), trainings.getTraining(10).traineeIds());
+        assertThrows(IllegalStateException.class, () -> trainees.deleteTrainee(second.userId()));
+        trainings.deleteTraining(10);
+        trainees.deleteTrainee(second.userId());
+        assertThrows(IllegalStateException.class, () -> trainees.deleteTrainee(0));
+    }
+
+    @Test
+    void rejectsInvalidParticipantsWithoutChangingTraining() {
+        trainings.createTraining(new CreateTrainingRequest(10, List.of(0), 2, "Original", TrainingType.YOGA, null, 1000L));
+        for (var ids : Arrays.asList(null, List.<Integer>of(), List.of(0, 0), Arrays.asList(0, null))) {
+            assertThrows(IllegalArgumentException.class, () -> trainings.createTraining(
+                new CreateTrainingRequest(11, ids, 2, "Invalid", TrainingType.YOGA, null, 1000L)
+            ));
+            assertThrows(IllegalArgumentException.class, () -> trainings.updateTraining(
+                new UpdateTrainingRequest(10, ids, 2, "Invalid", TrainingType.YOGA, null, 1000L)
+            ));
+        }
+        assertEquals("Original", trainings.getTraining(10).trainingName());
+        assertEquals(List.of(0), trainings.getTraining(10).traineeIds());
+        assertThrows(EntityNotFoundException.class, () -> trainings.createTraining(
+            new CreateTrainingRequest(11, List.of(0, 999), 2, "Missing", TrainingType.YOGA, null, 1000L)
+        ));
+        assertThrows(EntityNotFoundException.class, () -> trainings.getTraining(11));
     }
 }

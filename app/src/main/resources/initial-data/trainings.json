@@ -1,7 +1,7 @@
 [
   {
     "trainingId": 1,
-    "traineeId": 0,
+    "traineeIds": [0],
     "trainerId": 2,
     "trainingName": "Introductory yoga",
     "trainingType": "YOGA",

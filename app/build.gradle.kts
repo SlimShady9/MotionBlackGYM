@@ -18,10 +18,13 @@ repositories {
 }
 
 dependencies {
+    val springVersion = "7.1.0"
+
     // Use JUnit Jupiter for testing.
     testImplementation(libs.junit.jupiter)
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("com.h2database:h2:2.3.232")
 
     implementation ("org.slf4j:slf4j-api:2.0.17")
 
@@ -36,15 +39,27 @@ dependencies {
 	testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
 
 	// Spring (core, context, test)
-	implementation("org.springframework:spring-context:7.1.0")
-	testImplementation("org.springframework:spring-test:7.1.0")
+	implementation("org.springframework:spring-context:$springVersion")
+	testImplementation("org.springframework:spring-test:$springVersion")
 
 
 	// Spring-security crypto
 	implementation("org.springframework.security:spring-security-crypto:7.1.0")
 
+	// Spring orm para el manager local de transacciones
+	implementation("org.springframework:spring-orm:$springVersion")
+
 	// Jackson
 	implementation("tools.jackson.core:jackson-databind:3.3.0")
+
+	// Hibernate
+	implementation("org.hibernate.orm:hibernate-core:7.4.17.Final")
+
+	// PosgresSQL driver
+	implementation("org.postgresql:postgresql:42.7.15")
+
+	// Hikari Datasource
+	implementation("com.zaxxer:HikariCP:7.1.0")
 
 
     // This dependency is used by the application.

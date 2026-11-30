@@ -1,20 +1,17 @@
 package com.epam.dto.request;
 
-import java.util.Date;
-
 import com.epam.domain.Trainer;
+import com.epam.domain.TrainingType;
 
 public record UpdateTrainerRequest(
     Integer userId,
     String firstName,
     String lastName,
-    Date dateOfBirth,
-    String address
+    TrainingType specialization
 ) {
     public void applyTo(Trainer trainer) {
         trainer.setFirstName(firstName);
         trainer.setLastName(lastName);
-        trainer.setDateOfBirth(dateOfBirth);
-        trainer.setAddress(address);
+        trainer.setSpecialization(specialization);
     }
 }

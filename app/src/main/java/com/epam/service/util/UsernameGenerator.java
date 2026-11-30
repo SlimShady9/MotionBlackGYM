@@ -1,6 +1,7 @@
 package com.epam.service.util;
 
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -25,7 +26,8 @@ public class UsernameGenerator {
         }
 
         var existing = Stream.concat(traineeDao.getAll().stream(), trainerDao.getAll().stream())
-            .filter(user -> user != excludedUser)
+            .filter(user -> excludedUser == null || user != excludedUser
+                && (excludedUser.getUserId() == null || !Objects.equals(user.getUserId(), excludedUser.getUserId())))
             .map(User::getUserName)
             .filter(name -> name != null)
             .map(name -> name.toLowerCase(Locale.ROOT))

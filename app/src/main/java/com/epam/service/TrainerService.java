@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.epam.dao.TrainerDao;
 import com.epam.dao.TrainingDao;
@@ -19,6 +20,7 @@ import com.epam.service.util.UsernameGenerator;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@Transactional
 public class TrainerService {
 
     private TrainerDao trainerDao;
@@ -28,6 +30,9 @@ public class TrainerService {
 
     public CreatedUserResponse createTrainer(CreateTrainerRequest request) {
         Objects.requireNonNull(request, "Trainer request must not be null");
+        if (request.specialization() == null) {
+            throw new IllegalArgumentException("Trainer specialization must not be null");
+        }
         var username = usernameGenerator.generateUsername(request.firstName(), request.lastName());
         var password = passwordGenerator.generatePassword();
         var trainer = request.toEntity();
@@ -50,6 +55,9 @@ public class TrainerService {
 
     public TrainerResponse updateTrainer(UpdateTrainerRequest request) {
         Objects.requireNonNull(request, "Trainer request must not be null");
+        if (request.specialization() == null) {
+            throw new IllegalArgumentException("Trainer specialization must not be null");
+        }
         var trainer = findTrainer(request.userId());
         var username = usernameGenerator.generateUsername(request.firstName(), request.lastName(), trainer);
         request.applyTo(trainer);

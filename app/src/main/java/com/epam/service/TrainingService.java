@@ -1,9 +1,11 @@
 package com.epam.service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
@@ -19,6 +21,7 @@ import com.epam.dto.response.TrainingResponse;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@Transactional
 public class TrainingService {
 
     private TrainingDao trainingDao;
@@ -27,9 +30,12 @@ public class TrainingService {
 
     public TrainingResponse createTraining(CreateTrainingRequest request) {
         Objects.requireNonNull(request, "Training request must not be null");
-        var trainee = findTrainee(request.traineeId());
+        if (request.trainingType() == null) {
+            throw new IllegalArgumentException("Training type must not be null");
+        }
+        var trainees = findTrainees(request.traineeIds());
         var trainer = findTrainer(request.trainerId());
-        var training = request.toEntity(trainee, trainer);
+        var training = request.toEntity(trainees, trainer);
         trainingDao.save(training);
         log.info("Created training with id {}", training.getTrainingId());
         return TrainingResponse.fromEntity(training);
@@ -47,10 +53,13 @@ public class TrainingService {
 
     public TrainingResponse updateTraining(UpdateTrainingRequest request) {
         Objects.requireNonNull(request, "Training request must not be null");
+        if (request.trainingType() == null) {
+            throw new IllegalArgumentException("Training type must not be null");
+        }
         var training = findTraining(request.trainingId());
-        var trainee = findTrainee(request.traineeId());
+        var trainees = findTrainees(request.traineeIds());
         var trainer = findTrainer(request.trainerId());
-        request.applyTo(training, trainee, trainer);
+        request.applyTo(training, trainees, trainer);
         trainingDao.update(training);
         log.info("Updated training with id {}", training.getTrainingId());
         return TrainingResponse.fromEntity(training);
@@ -65,8 +74,17 @@ public class TrainingService {
         return trainingDao.get(id).orElseThrow(() -> new EntityNotFoundException(Training.class.getName()));
     }
 
-    private Trainee findTrainee(Integer id) {
-        return traineeDao.get(id).orElseThrow(() -> new EntityNotFoundException(Trainee.class.getName()));
+    private List<Trainee> findTrainees(List<Integer> ids) {
+        if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("Training must have at least one valid trainee ID");
+        }
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Training trainee IDs must be unique");
+        }
+        return ids.stream()
+            .map(id -> traineeDao.get(id)
+                .orElseThrow(() -> new EntityNotFoundException(Trainee.class.getName())))
+            .toList();
     }
 
     private Trainer findTrainer(Integer id) {

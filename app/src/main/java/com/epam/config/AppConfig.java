@@ -10,8 +10,12 @@ import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
  * AppConfig
  */
 @Configuration
-@PropertySource("classpath:storage.properties")
-@Import({InMemConfig.class, ServiceConfig.class})
+@PropertySource("classpath:application.properties")
+@Import({
+    InMemConfig.class,
+    DbaConfig.class,
+    ServiceConfig.class
+})
 public class AppConfig {
 
     @Bean

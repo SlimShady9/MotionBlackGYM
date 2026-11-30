@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainingDao;
@@ -19,6 +20,7 @@ import com.epam.service.util.UsernameGenerator;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@Transactional
 public class TraineeService {
 
     private TraineeDao traineeDao;
@@ -62,7 +64,8 @@ public class TraineeService {
     public void deleteTrainee(Integer id) {
         var trainee = findTrainee(id);
         if (trainingDao.getAll().stream().anyMatch(training ->
-            training.getTrainee() != null && Objects.equals(id, training.getTrainee().getUserId())
+            training.getTrainees().stream().anyMatch(traineeInTraining ->
+                Objects.equals(id, traineeInTraining.getUserId()))
         )) {
             log.warn("Cannot delete trainee with id {}: trainings exist", id);
             throw new IllegalStateException("Cannot delete trainee with associated trainings: " + id);
