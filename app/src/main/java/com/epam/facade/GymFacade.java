@@ -2,6 +2,7 @@ package com.epam.facade;
 
 import java.util.List;
 
+import com.epam.dao.TrainingTypeDao;
 import com.epam.dto.request.ChangePasswordRequest;
 import com.epam.dto.request.CreateTraineeRequest;
 import com.epam.dto.request.CreateTrainerRequest;
@@ -64,6 +65,14 @@ public class GymFacade {
         return traineeService.updateTrainee(request);
     }
 
+    public TraineeResponse updateTraineeProfile(Credentials credentials, String username, UpdateTraineeRequest request, Boolean active) {
+        return traineeService.updateTraineeProfile(username, request, active);
+    }
+
+    public List<TraineeResponse> getTraineesAssignedToTrainer(Credentials credentials, String trainerUsername) {
+        return traineeService.getTraineesAssignedToTrainer(trainerUsername);
+    }
+
     public void activateTrainee(Credentials credentials, Integer id) {
         traineeService.activateTrainee(id);
     }
@@ -112,6 +121,10 @@ public class GymFacade {
         return trainerService.updateTrainer(request);
     }
 
+    public TrainerResponse updateTrainerProfile(Credentials credentials, String username, String firstName, String lastName, Boolean active) {
+        return trainerService.updateTrainerProfile(username, firstName, lastName, active);
+    }
+
     public void activateTrainer(Credentials credentials, Integer id) {
         trainerService.activateTrainer(id);
     }
@@ -134,6 +147,10 @@ public class GymFacade {
 
     public List<TrainingResponse> getAllTrainings(Credentials credentials) {
         return trainingService.getAllTrainings();
+    }
+
+    public List<TrainingTypeDao.Entry> getTrainingTypes(Credentials credentials) {
+        return trainingService.getTrainingTypes();
     }
 
     public List<TrainingResponse> findTraineeTrainings(Credentials credentials, TraineeTrainingFilter filter) {

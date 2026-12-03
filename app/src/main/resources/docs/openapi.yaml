@@ -1,0 +1,416 @@
+openapi: 3.0.3
+info:
+  title: MotionBlackGYM API
+  version: 1.0.0
+  description: >
+    All operations except registration require HTTP Basic authentication over HTTPS.
+    Dates use ISO 8601 UTC and training durations are expressed in milliseconds.
+    A request receives an X-Transaction-Id response header.
+servers:
+  - url: /api
+security:
+  - basicAuth: []
+paths:
+  /trainees:
+    post:
+      summary: Register a trainee
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TraineeRegistration' }
+      responses:
+        '201':
+          description: Generated credentials
+          headers:
+            Location: { description: Profile URI, schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Registration' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /trainers:
+    post:
+      summary: Register a trainer
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainerRegistration' }
+      responses:
+        '201':
+          description: Generated credentials
+          headers:
+            Location: { description: Profile URI, schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Registration' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /authentication:
+    get:
+      summary: Verify credentials
+      responses:
+        '200': { description: Authentication succeeded }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users/{username}/password:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+    put:
+      summary: Change the authenticated user's password
+      description: Repeating a successful request fails because the old password is no longer valid.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordChange' }
+      responses:
+        '200': { description: Password changed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /trainees/{username}:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+    get:
+      summary: Get trainee profile and assigned trainers
+      responses:
+        '200':
+          description: Trainee profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TraineeProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      summary: Replace trainee profile without changing username
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TraineeUpdate' }
+      responses:
+        '200':
+          description: Updated trainee profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TraineeProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: Delete trainee and all associated trainings
+      description: Shared trainings are deleted but other trainee profiles are preserved.
+      responses:
+        '200': { description: Trainee deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trainers/{username}:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+    get:
+      summary: Get trainer profile and assigned trainees
+      responses:
+        '200':
+          description: Trainer profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrainerProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      summary: Replace trainer profile without changing username or specialization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainerUpdate' }
+      responses:
+        '200':
+          description: Updated trainer profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrainerProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trainees/{username}/available-trainers:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+    get:
+      summary: List active trainers not assigned to a trainee
+      responses:
+        '200':
+          description: Available trainers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TrainerSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trainees/{username}/trainers:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+    put:
+      summary: Replace assigned trainers
+      description: An empty list removes all assignments; duplicates are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trainers]
+              properties:
+                trainers:
+                  type: array
+                  items:
+                    type: object
+                    required: [username]
+                    properties:
+                      username: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Assigned trainers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TrainerSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trainees/{username}/trainings:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+      - { $ref: '#/components/parameters/From' }
+      - { $ref: '#/components/parameters/To' }
+      - in: query
+        name: trainerName
+        schema: { type: string }
+      - in: query
+        name: trainingType
+        schema: { $ref: '#/components/schemas/TrainingType' }
+    get:
+      summary: Find trainee trainings
+      responses:
+        '200':
+          description: Trainings
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TraineeTraining' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trainers/{username}/trainings:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+      - { $ref: '#/components/parameters/From' }
+      - { $ref: '#/components/parameters/To' }
+      - in: query
+        name: traineeName
+        schema: { type: string }
+    get:
+      summary: Find trainer trainings
+      description: A shared training includes all participant names.
+      responses:
+        '200':
+          description: Trainings
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TrainerTraining' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trainings:
+    post:
+      summary: Create a training using the trainer's specialization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingCreate' }
+      responses:
+        '200': { description: Training created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trainees/{username}/status:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+    patch:
+      summary: Activate or deactivate a trainee
+      requestBody: { $ref: '#/components/requestBodies/Status' }
+      responses:
+        '200': { description: Status changed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /trainers/{username}/status:
+    parameters:
+      - { $ref: '#/components/parameters/Username' }
+    patch:
+      summary: Activate or deactivate a trainer
+      requestBody: { $ref: '#/components/requestBodies/Status' }
+      responses:
+        '200': { description: Status changed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /training-types:
+    get:
+      summary: List the constant training type catalogue
+      responses:
+        '200':
+          description: Types and IDs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    name: { $ref: '#/components/schemas/TrainingType' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    basicAuth: { type: http, scheme: basic }
+  parameters:
+    Username:
+      in: path
+      name: username
+      required: true
+      schema: { type: string }
+    From:
+      in: query
+      name: from
+      description: Inclusive start instant
+      schema: { type: string, format: date-time }
+    To:
+      in: query
+      name: to
+      description: Inclusive end instant
+      schema: { type: string, format: date-time }
+  requestBodies:
+    Status:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [isActive]
+            properties:
+              isActive: { type: boolean }
+  responses:
+    BadRequest: { description: Invalid request }
+    Unauthorized: { description: Missing or invalid credentials }
+    NotFound: { description: Resource not found }
+    Conflict: { description: Requested state transition conflicts with current state }
+  schemas:
+    TrainingType: { type: string, enum: [WEIGHTS, AREOBICS, YOGA] }
+    Registration:
+      type: object
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+    TraineeRegistration:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        dateOfBirth: { type: string, format: date-time, nullable: true }
+        address: { type: string, nullable: true }
+    TrainerRegistration:
+      type: object
+      required: [firstName, lastName, specialization]
+      properties:
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        specialization: { $ref: '#/components/schemas/TrainingType' }
+    PasswordChange:
+      type: object
+      required: [oldPassword, newPassword]
+      properties:
+        oldPassword: { type: string, format: password }
+        newPassword: { type: string, format: password }
+    TraineeUpdate:
+      allOf:
+        - { $ref: '#/components/schemas/TraineeRegistration' }
+        - type: object
+          required: [isActive]
+          properties:
+            isActive: { type: boolean }
+    TrainerUpdate:
+      type: object
+      required: [firstName, lastName, isActive]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        isActive: { type: boolean }
+    TrainerSummary:
+      type: object
+      properties:
+        username: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        specialization: { $ref: '#/components/schemas/TrainingType' }
+    TraineeSummary:
+      type: object
+      properties:
+        username: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+    TraineeProfile:
+      allOf:
+        - { $ref: '#/components/schemas/TraineeUpdate' }
+        - type: object
+          properties:
+            username: { type: string }
+            trainers:
+              type: array
+              items: { $ref: '#/components/schemas/TrainerSummary' }
+    TrainerProfile:
+      allOf:
+        - { $ref: '#/components/schemas/TrainerUpdate' }
+        - type: object
+          properties:
+            username: { type: string }
+            specialization: { $ref: '#/components/schemas/TrainingType' }
+            trainees:
+              type: array
+              items: { $ref: '#/components/schemas/TraineeSummary' }
+    TrainingCreate:
+      type: object
+      required: [traineeUsername, trainerUsername, trainingName, trainingDate, trainingDuration]
+      properties:
+        traineeUsername: { type: string }
+        trainerUsername: { type: string }
+        trainingName: { type: string }
+        trainingDate: { type: string, format: date-time }
+        trainingDuration: { type: integer, format: int64, minimum: 0, multipleOf: 900000 }
+    TraineeTraining:
+      type: object
+      properties:
+        trainingName: { type: string }
+        trainingDate: { type: string, format: date-time }
+        trainingType: { $ref: '#/components/schemas/TrainingType' }
+        trainingDuration: { type: integer, format: int64 }
+        trainerName: { type: string }
+    TrainerTraining:
+      type: object
+      properties:
+        trainingName: { type: string }
+        trainingDate: { type: string, format: date-time }
+        trainingType: { $ref: '#/components/schemas/TrainingType' }
+        trainingDuration: { type: integer, format: int64 }
+        traineeNames:
+          type: array
+          items: { type: string }

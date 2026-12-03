@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
 import com.epam.dao.TrainingDao;
+import com.epam.dao.TrainingTypeDao;
 import com.epam.domain.Trainee;
 import com.epam.domain.Trainer;
 import com.epam.domain.Training;
@@ -30,6 +31,12 @@ public class TrainingService {
     private TrainingDao trainingDao;
     private TraineeDao traineeDao;
     private TrainerDao trainerDao;
+    private TrainingTypeDao trainingTypeDao;
+
+    @Transactional(readOnly = true)
+    public List<TrainingTypeDao.Entry> getTrainingTypes() {
+        return trainingTypeDao.getAll();
+    }
 
     public TrainingResponse createTraining(CreateTrainingRequest request) {
         Objects.requireNonNull(request, "Training request must not be null");
@@ -139,5 +146,10 @@ public class TrainingService {
     @Autowired
     public void setTrainerDao(TrainerDao trainerDao) {
         this.trainerDao = trainerDao;
+    }
+
+    @Autowired
+    public void setTrainingTypeDao(TrainingTypeDao trainingTypeDao) {
+        this.trainingTypeDao = trainingTypeDao;
     }
 }

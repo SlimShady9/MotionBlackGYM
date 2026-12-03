@@ -106,6 +106,7 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
             trainee.setFirstName(record.firstName());
             trainee.setLastName(record.lastName());
             trainee.setUserName(record.userName());
+            trainee.setPassword(record.hashedPassword());
             trainee.setIsActive(record.active());
             trainee.setDateOfBirth(record.dateOfBirth());
             trainee.setAddress(record.address());
@@ -124,6 +125,7 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
             trainer.setFirstName(record.firstName());
             trainer.setLastName(record.lastName());
             trainer.setUserName(record.userName());
+            trainer.setPassword(record.hashedPassword());
             trainer.setIsActive(record.active());
             trainer.setSpecialization(record.specialization());
             addUnique(trainers, record.userId(), trainer, "trainer");

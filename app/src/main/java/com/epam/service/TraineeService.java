@@ -13,6 +13,7 @@ import com.epam.dao.TrainingDao;
 import com.epam.domain.Trainee;
 import com.epam.domain.Trainer;
 import com.epam.domain.exeception.EntityNotFoundException;
+import com.epam.domain.exeception.StateConflictException;
 import com.epam.dto.request.CreateTraineeRequest;
 import com.epam.dto.request.UpdateTraineeRequest;
 import com.epam.dto.response.CreatedUserResponse;
@@ -77,15 +78,34 @@ public class TraineeService {
         var trainee = findTrainee(request.userId());
         UserValidator.validateNames(request.firstName(), request.lastName());
         TraineeValidator.validateDateOfBirth(request.dateOfBirth());
-        var username = usernameGenerator.generateUsername(request.firstName(), request.lastName(), trainee);
+        // Usernames stay stable even when the profile's names change.
         request.applyTo(trainee);
-        trainee.setUserName(username);
         traineeDao.update(trainee);
         log.info("Updated trainee with id {}", trainee.getUserId());
         return TraineeResponse.fromEntity(trainee);
     }
 
+    public TraineeResponse updateTraineeProfile(String username, UpdateTraineeRequest request, Boolean active) {
+        Objects.requireNonNull(request, "Trainee request must not be null");
+        Objects.requireNonNull(active, "Active status must not be null");
+        var trainee = findTraineeByUsername(username);
+        UserValidator.validateNames(request.firstName(), request.lastName());
+        TraineeValidator.validateDateOfBirth(request.dateOfBirth());
+        request.applyTo(trainee);
+        // Profile replacement is repeatable; the separate status transition rejects repeats.
+        trainee.setIsActive(active);
+        traineeDao.update(trainee);
+        return TraineeResponse.fromEntity(trainee);
+    }
 
+    @Transactional(readOnly = true)
+    public List<TraineeResponse> getTraineesAssignedToTrainer(String trainerUsername) {
+        var trainer = trainerDao.findByUsername(trainerUsername)
+            .orElseThrow(() -> new EntityNotFoundException(Trainer.class.getName()));
+        return traineeDao.getAll().stream()
+            .filter(trainee -> traineeDao.getAssignedTrainerIds(trainee.getUserId()).contains(trainer.getUserId()))
+            .map(TraineeResponse::fromEntity).toList();
+    }
 
     public void deleteTrainee(Integer id) {
         UserValidator.validateId(id);
@@ -103,16 +123,9 @@ public class TraineeService {
 
     public void deleteTraineeByUsername(String userName) {
         var trainee = findTraineeByUsername(userName);
+        // REST task requires deleting shared trainings, but not their other participants.
         for (var training : trainingDao.findForTrainee(trainee.getUserId(), null, null, null, null)) {
-            var participants = training.getTrainees().stream()
-                .filter(participant -> !Objects.equals(participant.getUserId(), trainee.getUserId()))
-                .toList();
-            if (participants.isEmpty()) {
-                trainingDao.delete(training);
-            } else {
-                training.setTrainees(participants);
-                trainingDao.update(training);
-            }
+            trainingDao.delete(training);
         }
         traineeDao.delete(trainee);
         log.info("Deleted trainee with id {} and updated associated trainings", trainee.getUserId());
@@ -132,7 +145,9 @@ public class TraineeService {
         var trainee = findTraineeByUsername(traineeUsername);
         log.debug("Finding unassigned trainers for trainee with id {}", trainee.getUserId());
         var ids = traineeDao.getAssignedTrainerIds(trainee.getUserId());
-        return trainerDao.getAll().stream().filter(trainer -> !ids.contains(trainer.getUserId()))
+        // The REST task only considers active unassigned trainers available.
+        return trainerDao.getAll().stream()
+            .filter(trainer -> Boolean.TRUE.equals(trainer.getIsActive()) && !ids.contains(trainer.getUserId()))
             .map(TrainerResponse::fromEntity).toList();
     }
 
@@ -171,7 +186,7 @@ public class TraineeService {
         UserValidator.validateId(id);
         var trainee = findTrainee(id);
         if (state.equals(trainee.getIsActive())) {
-            throw new IllegalStateException("Cannot update trainee as already has the state");
+            throw new StateConflictException("Cannot update trainee as already has the state");
         }
         trainee.setIsActive(state);
         traineeDao.update(trainee);

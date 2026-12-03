@@ -11,6 +11,7 @@ import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainingDao;
 import com.epam.domain.Trainer;
 import com.epam.domain.exeception.EntityNotFoundException;
+import com.epam.domain.exeception.StateConflictException;
 import com.epam.dto.request.CreateTrainerRequest;
 import com.epam.dto.request.UpdateTrainerRequest;
 import com.epam.dto.response.CreatedUserResponse;
@@ -74,11 +75,23 @@ public class TrainerService {
         UserValidator.validateNames(request.firstName(), request.lastName());
         TrainerValidator.validateSpecialization(request.specialization());
         var trainer = findTrainer(request.userId());
-        var username = usernameGenerator.generateUsername(request.firstName(), request.lastName(), trainer);
+        // Usernames stay stable even when the profile's names change.
         request.applyTo(trainer);
-        trainer.setUserName(username);
         trainerDao.update(trainer);
         log.info("Updated trainer with id {}", trainer.getUserId());
+        return TrainerResponse.fromEntity(trainer);
+    }
+
+    public TrainerResponse updateTrainerProfile(String username, String firstName, String lastName, Boolean active) {
+        Objects.requireNonNull(active, "Active status must not be null");
+        UserValidator.validateNames(firstName, lastName);
+        var trainer = trainerDao.findByUsername(username)
+            .orElseThrow(() -> new EntityNotFoundException(Trainer.class.getName()));
+        trainer.setFirstName(firstName);
+        trainer.setLastName(lastName);
+        // Specialization is read-only in the REST profile update.
+        trainer.setIsActive(active);
+        trainerDao.update(trainer);
         return TrainerResponse.fromEntity(trainer);
     }
 
@@ -116,7 +129,7 @@ public class TrainerService {
         UserValidator.validateId(id);
         var trainer = findTrainer(id);
         if (Boolean.valueOf(active).equals(trainer.getIsActive())) {
-            throw new IllegalStateException("Cannot update trainer as already has the state");
+            throw new StateConflictException("Cannot update trainer as already has the state");
         }
         trainer.setIsActive(active);
         trainerDao.update(trainer);
