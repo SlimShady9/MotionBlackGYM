@@ -1,28 +1,13 @@
 package com.epam.dao;
 
+import java.util.Date;
 import java.util.List;
-import java.util.Optional;
 
 import com.epam.domain.Training;
+import com.epam.domain.TrainingType;
 
 public interface TrainingDao extends Dao<Training> {
+    List<Training> findForTrainee(Integer traineeId, Date from, Date to, String trainerName, TrainingType type);
 
-
-
-	@Override
-	public Optional<Training> get(Integer id);
-
-	@Override
-	public List<Training> getAll();
-
-	@Override
-	public void update(Training entity);
-
-	@Override
-	public void delete(Training entity);
-
-	@Override
-	public void save(Training entity);
-
-
+    List<Training> findForTrainer(Integer trainerId, Date from, Date to, String traineeName);
 }

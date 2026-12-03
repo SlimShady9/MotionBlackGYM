@@ -53,6 +53,19 @@ class TrainerDaoInMemTest {
     }
 
     @Test
+    void findsTrainersByUsername() {
+        var saved = trainer(null);
+        saved.setUserName("coach.trainer");
+        dao.save(saved);
+        dao.save(trainer(null));
+
+        assertSame(saved, dao.findByUsername("coach.trainer").orElseThrow());
+        assertTrue(dao.findByUsername("missing.trainer").isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> dao.findByUsername(null));
+        assertThrows(IllegalArgumentException.class, () -> dao.findByUsername(" \t"));
+    }
+
+    @Test
     void rejectsUpdatingOrDeletingMissingTrainers() {
         var missing = trainer(99);
         assertThrows(EntityNotFoundException.class, () -> dao.update(missing));

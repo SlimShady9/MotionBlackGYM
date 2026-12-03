@@ -53,6 +53,19 @@ class TraineeDaoInMemTest {
     }
 
     @Test
+    void findsTraineesByUsername() {
+        var saved = trainee(null);
+        saved.setUserName("first.trainee");
+        dao.save(saved);
+        dao.save(trainee(null));
+
+        assertSame(saved, dao.findByUsername("first.trainee").orElseThrow());
+        assertTrue(dao.findByUsername("missing.trainee").isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> dao.findByUsername(null));
+        assertThrows(IllegalArgumentException.class, () -> dao.findByUsername(" \t"));
+    }
+
+    @Test
     void rejectsUpdatingOrDeletingMissingTrainees() {
         var missing = trainee(99);
         assertThrows(EntityNotFoundException.class, () -> dao.update(missing));

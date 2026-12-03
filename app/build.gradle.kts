@@ -42,6 +42,8 @@ dependencies {
 	implementation("org.springframework:spring-context:$springVersion")
 	testImplementation("org.springframework:spring-test:$springVersion")
 
+	// Spring aop annotation @around @after
+	implementation("org.aspectj:aspectjweaver:1.9.27")
 
 	// Spring-security crypto
 	implementation("org.springframework.security:spring-security-crypto:7.1.0")

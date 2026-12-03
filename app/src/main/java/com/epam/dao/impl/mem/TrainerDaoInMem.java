@@ -31,6 +31,16 @@ public class TrainerDaoInMem implements TrainerDao {
 	}
 
 	@Override
+	public Optional<Trainer> findByUsername(String userName) {
+		if (userName == null || userName.isBlank()) {
+			throw new IllegalArgumentException("Trainer username must not be blank");
+		}
+		return trainerData.values().stream()
+			.filter(trainer -> userName.equals(trainer.getUserName()))
+			.findFirst();
+	}
+
+	@Override
 	public List<Trainer> getAll() {
 	    log.debug("Getting all trainers");
 		return trainerData.values().stream().toList();

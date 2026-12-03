@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
 import com.epam.domain.User;
+import com.epam.service.util.validator.UserValidator;
 
 public class UsernameGenerator {
 
@@ -21,9 +22,7 @@ public class UsernameGenerator {
     }
 
     public String generateUsername(String firstName, String lastName, User excludedUser) {
-        if (firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank()) {
-            throw new IllegalArgumentException("First name and last name must not be blank");
-        }
+        UserValidator.validateNames(firstName, lastName);
 
         var existing = Stream.concat(traineeDao.getAll().stream(), trainerDao.getAll().stream())
             .filter(user -> excludedUser == null || user != excludedUser

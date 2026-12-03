@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import com.epam.dao.impl.mem.TrainingDaoInMem;
 import com.epam.domain.Training;
-import com.epam.domain.exeception.AlreadyExistsException;
 import com.epam.domain.exeception.EntityNotFoundException;
 
 class TrainingDaoInMemTest {
@@ -29,27 +28,40 @@ class TrainingDaoInMemTest {
 
     @Test
     void supportsCrudOperations() {
-        var saved = training(1);
+        var saved = training(null);
         dao.save(saved);
-        assertSame(saved, dao.get(1).orElseThrow());
+        assertEquals(1, saved.getTrainingId());
+        assertSame(saved, dao.get(saved.getTrainingId()).orElseThrow());
         assertEquals(1, dao.getAll().size());
 
-        var updated = training(1);
+        var updated = training(saved.getTrainingId());
         updated.setTrainingName("Updated");
         dao.update(updated);
-        assertSame(updated, dao.get(1).orElseThrow());
+        assertSame(updated, dao.get(saved.getTrainingId()).orElseThrow());
 
         dao.delete(updated);
-        assertTrue(dao.get(1).isEmpty());
+        assertTrue(dao.get(saved.getTrainingId()).isEmpty());
         assertTrue(dao.getAll().isEmpty());
     }
 
     @Test
-    void rejectsInvalidAndDuplicateSaves() {
-        assertThrows(IllegalArgumentException.class, () -> dao.save(training(null)));
+    void assignsNewIdsAndRejectsPreassignedIds() {
+        var saved = training(null);
+        dao.save(saved);
 
-        dao.save(training(1));
-        assertThrows(AlreadyExistsException.class, () -> dao.save(training(1)));
+        assertThrows(IllegalArgumentException.class, () -> dao.save(training(saved.getTrainingId())));
+    }
+
+    @Test
+    void doesNotReuseIdsAfterDeletingTheLatestTraining() {
+        var first = training(null);
+        dao.save(first);
+        dao.delete(first);
+
+        var next = training(null);
+        dao.save(next);
+
+        assertEquals(2, next.getTrainingId());
     }
 
     @Test

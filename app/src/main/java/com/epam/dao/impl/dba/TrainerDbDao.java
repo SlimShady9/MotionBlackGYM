@@ -11,6 +11,9 @@ import com.epam.domain.Trainer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 
 @Transactional
 public class TrainerDbDao implements TrainerDao {
@@ -57,6 +60,23 @@ public class TrainerDbDao implements TrainerDao {
 
     @Override
     public void delete(Trainer trainer) {
+        entityManager.flush();
         entityManager.remove(DatabaseReferences.require(entityManager, TrainerEntity.class, trainer.getUserId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Trainer> findByUsername(String userName) {
+        if (userName == null || userName.isBlank()) {
+            throw new IllegalArgumentException("Trainer username must not be blank");
+        }
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<TrainerEntity> cr = cb.createQuery(TrainerEntity.class);
+        final Root<TrainerEntity> root = cr.from(TrainerEntity.class);
+
+        cr.select(root).where(cb.equal(root.get("userName"), userName));
+        return entityManager.createQuery(cr).getResultList().stream()
+            .findFirst()
+            .map(EntityMapper::toDomain);
     }
 }

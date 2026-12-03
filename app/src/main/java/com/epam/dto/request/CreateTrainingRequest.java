@@ -9,7 +9,6 @@ import com.epam.domain.Training;
 import com.epam.domain.TrainingType;
 
 public record CreateTrainingRequest(
-    Integer trainingId,
     List<Integer> traineeIds,
     Integer trainerId,
     String trainingName,
@@ -19,7 +18,6 @@ public record CreateTrainingRequest(
 ) {
     public Training toEntity(List<Trainee> trainees, Trainer trainer) {
         var training = new Training();
-        training.setTrainingId(trainingId);
         training.setTrainees(List.copyOf(trainees));
         training.setTrainer(trainer);
         training.setTrainingName(trainingName);
