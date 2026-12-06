@@ -16,9 +16,11 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
 import com.epam.dao.TrainingDao;
+import com.epam.dao.TrainingTypeDao;
 import com.epam.dao.impl.dba.TraineeDbDao;
 import com.epam.dao.impl.dba.TrainerDbDao;
 import com.epam.dao.impl.dba.TrainingDbDao;
+import com.epam.dao.impl.dba.TrainingTypeDbDao;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -74,6 +76,11 @@ public class DbaConfig {
     @Bean
     public TrainingDao trainingDao() {
         return new TrainingDbDao();
+    }
+
+    @Bean
+    public TrainingTypeDao trainingTypeDao() {
+        return new TrainingTypeDbDao();
     }
 
     @Bean

@@ -400,6 +400,23 @@ class AppTest {
         }
 
         @Test
+        void restReadsDatabaseTrainingTypes() throws Exception {
+            var facade = context.getBean(GymFacade.class);
+            var user = facade.createTrainee(new CreateTraineeRequest("Http", "User", null, null));
+            var credentials = java.util.Base64.getEncoder().encodeToString(
+                (user.userName() + ":" + user.password()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
+                .standaloneSetup(new com.epam.web.GymController(facade))
+                .setControllerAdvice(new com.epam.web.ApiExceptionHandler())
+                .addFilters(new com.epam.web.RequestFilter(context.getBean(AuthenticationService.class))).build();
+            var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/training-types").header("Authorization", "Basic " + credentials))
+                .andReturn().getResponse();
+            assertEquals(200, response.getStatus());
+            assertTrue(response.getContentAsString().contains("\"name\":\"YOGA\""));
+        }
+
+        @Test
         void savesTrainingWithMultipleTrainees() {
             var training = new Training();
             training.setTrainees(List.of(
@@ -640,7 +657,8 @@ class AppTest {
         facade.deleteTraineeByUsername(credentials, first.userName());
         assertThrows(EntityNotFoundException.class, () -> facade.getTraineeByUsername(credentials, first.userName()));
         assertThrows(EntityNotFoundException.class, () -> facade.getTraining(credentials, solo.trainingId()));
-        assertEquals(List.of(second.userId()), facade.getTraining(credentials, group.trainingId()).traineeIds());
+        assertThrows(EntityNotFoundException.class, () -> facade.getTraining(credentials, group.trainingId()));
+        assertEquals(second.userId(), facade.getTraineeByUsername(credentials, second.userName()).userId());
         assertEquals(List.of(second.userId()), facade.getTraining(credentials, before.trainingId()).traineeIds());
         assertEquals(java.util.Set.of(spare.userId(), coach.userId()), facade.getAssignedTrainers(credentials, second.userName())
             .stream().map(result -> result.userId()).collect(java.util.stream.Collectors.toSet()));

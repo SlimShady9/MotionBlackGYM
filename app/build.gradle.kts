@@ -22,6 +22,7 @@ dependencies {
 
     // Use JUnit Jupiter for testing.
     testImplementation(libs.junit.jupiter)
+    testImplementation("io.rest-assured:rest-assured:5.5.7")
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testRuntimeOnly("com.h2database:h2:2.3.232")
@@ -40,7 +41,12 @@ dependencies {
 
 	// Spring (core, context, test)
 	implementation("org.springframework:spring-context:$springVersion")
+	implementation("org.springframework:spring-webmvc:$springVersion")
 	testImplementation("org.springframework:spring-test:$springVersion")
+	implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.14")
+	implementation("org.hibernate.validator:hibernate-validator:9.0.1.Final")
+	implementation("org.glassfish.expressly:expressly:6.0.0")
+	implementation("io.swagger.core.v3:swagger-annotations-jakarta:2.2.39")
 
 	// Spring aop annotation @around @after
 	implementation("org.aspectj:aspectjweaver:1.9.27")
@@ -75,6 +81,10 @@ java {
     }
 }
 
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-parameters")
+}
+
 application {
     // Define the main class for the application.
     mainClass = "com.epam.App"
@@ -87,4 +97,26 @@ jacoco {
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+}
+
+tasks.jacocoTestReport {
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn("jacocoTestCoverageVerification")
 }

@@ -11,9 +11,11 @@ import org.springframework.context.annotation.Profile;
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
 import com.epam.dao.TrainingDao;
+import com.epam.dao.TrainingTypeDao;
 import com.epam.dao.impl.mem.TraineeDaoInMem;
 import com.epam.dao.impl.mem.TrainerDaoInMem;
 import com.epam.dao.impl.mem.TrainingDaoInMem;
+import com.epam.dao.impl.mem.TrainingTypeDaoInMem;
 import com.epam.domain.Trainee;
 import com.epam.domain.Trainer;
 import com.epam.domain.Training;
@@ -61,6 +63,11 @@ public class InMemConfig {
     @Bean
     public TrainingDao trainingDao() {
         return new TrainingDaoInMem();
+    }
+
+    @Bean
+    public TrainingTypeDao trainingTypeDao() {
+        return new TrainingTypeDaoInMem();
     }
 
     @Bean

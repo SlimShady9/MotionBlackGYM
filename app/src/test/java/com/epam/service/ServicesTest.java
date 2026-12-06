@@ -248,7 +248,7 @@ class ServicesTest {
         var renamed = trainers.updateTrainer(
             new UpdateTrainerRequest(trainer.userId(), "John", "Smith", TrainingType.WEIGHTS)
         );
-        assertEquals("John.Smith1", renamed.userName());
+        assertEquals(trainer.userName(), renamed.userName());
         assertEquals(TrainingType.WEIGHTS, trainers.getTrainer(trainer.userId()).specialization());
         assertEquals(2, trainees.getAllTrainees().size());
         assertEquals(2, trainers.getAllTrainers().size());

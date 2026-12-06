@@ -1,0 +1,114 @@
+{
+  "info": {
+    "name": "MotionBlackGYM",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{username}}", "type": "string" },
+      { "key": "password", "value": "{{password}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "username", "value": "" },
+    { "key": "password", "value": "" },
+    { "key": "traineeUsername", "value": "" },
+    { "key": "trainerUsername", "value": "" },
+    { "key": "newPassword", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Register trainee",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainees",
+        "body": { "mode": "raw", "raw": "{\"firstName\":\"Example\",\"lastName\":\"Trainee\"}" }
+      }
+    },
+    {
+      "name": "Register trainer",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainers",
+        "body": { "mode": "raw", "raw": "{\"firstName\":\"Example\",\"lastName\":\"Trainer\",\"specialization\":\"YOGA\"}" }
+      }
+    },
+    { "name": "Login", "request": { "method": "GET", "url": "{{baseUrl}}/authentication" } },
+    {
+      "name": "Change password",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/users/{{username}}/password",
+        "body": { "mode": "raw", "raw": "{\"oldPassword\":\"{{password}}\",\"newPassword\":\"{{newPassword}}\"}" }
+      }
+    },
+    { "name": "Get trainee", "request": { "method": "GET", "url": "{{baseUrl}}/trainees/{{traineeUsername}}" } },
+    {
+      "name": "Update trainee",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainees/{{traineeUsername}}",
+        "body": { "mode": "raw", "raw": "{\"firstName\":\"Example\",\"lastName\":\"Trainee\",\"isActive\":true}" }
+      }
+    },
+    { "name": "Delete trainee", "request": { "method": "DELETE", "url": "{{baseUrl}}/trainees/{{traineeUsername}}" } },
+    { "name": "Get trainer", "request": { "method": "GET", "url": "{{baseUrl}}/trainers/{{trainerUsername}}" } },
+    {
+      "name": "Update trainer",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainers/{{trainerUsername}}",
+        "body": { "mode": "raw", "raw": "{\"firstName\":\"Example\",\"lastName\":\"Trainer\",\"isActive\":true}" }
+      }
+    },
+    { "name": "Available trainers", "request": { "method": "GET", "url": "{{baseUrl}}/trainees/{{traineeUsername}}/available-trainers" } },
+    {
+      "name": "Replace assigned trainers",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainees/{{traineeUsername}}/trainers",
+        "body": { "mode": "raw", "raw": "{\"trainers\":[{\"username\":\"{{trainerUsername}}\"}]}" }
+      }
+    },
+    { "name": "Trainee trainings", "request": { "method": "GET", "url": "{{baseUrl}}/trainees/{{traineeUsername}}/trainings" } },
+    { "name": "Trainer trainings", "request": { "method": "GET", "url": "{{baseUrl}}/trainers/{{trainerUsername}}/trainings" } },
+    {
+      "name": "Add training",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainings",
+        "body": { "mode": "raw", "raw": "{\"traineeUsername\":\"{{traineeUsername}}\",\"trainerUsername\":\"{{trainerUsername}}\",\"trainingName\":\"Yoga\",\"trainingDate\":\"2026-01-01T10:00:00Z\",\"trainingDuration\":900000}" }
+      }
+    },
+    {
+      "name": "Set trainee status",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainees/{{traineeUsername}}/status",
+        "body": { "mode": "raw", "raw": "{\"isActive\":false}" }
+      }
+    },
+    {
+      "name": "Set trainer status",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/trainers/{{trainerUsername}}/status",
+        "body": { "mode": "raw", "raw": "{\"isActive\":false}" }
+      }
+    },
+    { "name": "Training types", "request": { "method": "GET", "url": "{{baseUrl}}/training-types" } }
+  ]
+}

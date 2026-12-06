@@ -10,6 +10,7 @@ import com.epam.domain.Trainee;
 import com.epam.domain.Trainer;
 import com.epam.domain.User;
 import com.epam.domain.exeception.InvalidCredentialsExcepcion;
+import com.epam.domain.exeception.InactiveUserException;
 import com.epam.dto.request.ChangePasswordRequest;
 import com.epam.service.util.PasswordHasher;
 import com.epam.service.util.validator.AuthenticationValidator;
@@ -31,9 +32,9 @@ public class AuthenticationService {
 		User user = getUserByCredentials(username);
 
         if (!user.getIsActive()) {
-            throw new IllegalStateException("Cannot login, user is inactive");
+            throw new InactiveUserException();
         }
-        if (!passwordHasher.matches(password, user.getPassword())) {
+        if (user.getPassword() == null || !passwordHasher.matches(password, user.getPassword())) {
             throw new InvalidCredentialsExcepcion(username);
         }
         return user;
