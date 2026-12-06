@@ -1,18 +1,21 @@
 package com.epam.dto.request;
 
+import java.util.Date;
+
 import com.epam.domain.Trainee;
-import com.epam.domain.TrainingType;
 
 public record CreateTraineeRequest(
     String firstName,
     String lastName,
-    TrainingType specialization
+    Date dateOfBirth,
+    String address
 ) {
     public Trainee toEntity() {
         var trainee = new Trainee();
         trainee.setFirstName(firstName);
         trainee.setLastName(lastName);
-        trainee.setSpecialization(specialization);
+        trainee.setDateOfBirth(dateOfBirth);
+        trainee.setAddress(address);
         return trainee;
     }
 }

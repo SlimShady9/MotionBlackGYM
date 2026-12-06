@@ -1,6 +1,8 @@
 package com.epam.domain;
 
 
+import java.util.Date;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,7 +11,8 @@ import lombok.Setter;
 public class Trainee extends User {
 
 
-    private TrainingType specialization;
+    private Date dateOfBirth;
+    private String address;
 
 
 }

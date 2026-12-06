@@ -1,6 +1,7 @@
 package com.epam.domain;
 
 import java.util.Date;
+import java.util.List;
 
 import lombok.Data;
 
@@ -8,7 +9,7 @@ import lombok.Data;
 public class Training {
 
     private Integer trainingId;
-    private Trainee trainee;
+    private List<Trainee> trainees = List.of();
     private Trainer trainer;
     private String trainingName;
     private TrainingType trainingType;

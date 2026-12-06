@@ -3,8 +3,10 @@ package com.epam.config;
 import java.io.IOException;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.core.io.DefaultResourceLoader;
@@ -105,7 +107,8 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
             trainee.setLastName(record.lastName());
             trainee.setUserName(record.userName());
             trainee.setIsActive(record.active());
-            trainee.setSpecialization(record.specialization());
+            trainee.setDateOfBirth(record.dateOfBirth());
+            trainee.setAddress(record.address());
             addUnique(trainees, record.userId(), trainee, "trainee");
         }
         return trainees;
@@ -122,8 +125,7 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
             trainer.setLastName(record.lastName());
             trainer.setUserName(record.userName());
             trainer.setIsActive(record.active());
-            trainer.setDateOfBirth(record.dateOfBirth());
-            trainer.setAddress(record.address());
+            trainer.setSpecialization(record.specialization());
             addUnique(trainers, record.userId(), trainer, "trainer");
         }
         return trainers;
@@ -137,12 +139,20 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
         var trainings = new HashMap<Integer, Training>();
 
         for (var record : records) {
-            var trainee = trainees.get(record.traineeId());
-            if (trainee == null) {
-                throw new IllegalStateException(
-                    "Training references missing trainee ID: " + record.traineeId()
-                );
+            var traineeIds = record.traineeIds();
+            if (traineeIds == null || traineeIds.isEmpty() || traineeIds.stream().anyMatch(Objects::isNull)) {
+                throw new IllegalStateException("Training must have at least one valid trainee ID");
             }
+            if (new HashSet<>(traineeIds).size() != traineeIds.size()) {
+                throw new IllegalStateException("Training trainee IDs must be unique");
+            }
+            var participants = traineeIds.stream().map(id -> {
+                var trainee = trainees.get(id);
+                if (trainee == null) {
+                    throw new IllegalStateException("Training references missing trainee ID: " + id);
+                }
+                return trainee;
+            }).toList();
             var trainer = trainers.get(record.trainerId());
             if (trainer == null) {
                 throw new IllegalStateException(
@@ -152,7 +162,7 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
 
             var training = new Training();
             training.setTrainingId(record.trainingId());
-            training.setTrainee(trainee);
+            training.setTrainees(participants);
             training.setTrainer(trainer);
             training.setTrainingName(record.trainingName());
             training.setTrainingType(record.trainingType());
@@ -210,7 +220,8 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
         String userName,
         String hashedPassword,
         Boolean active,
-        TrainingType specialization
+        Date dateOfBirth,
+        String address
     ) {}
 
     private record TrainerRecord(
@@ -220,13 +231,12 @@ public final class StorageDataPostProcessor implements BeanPostProcessor {
         String userName,
         String hashedPassword,
         Boolean active,
-        Date dateOfBirth,
-        String address
+        TrainingType specialization
     ) {}
 
     private record TrainingRecord(
         Integer trainingId,
-        Integer traineeId,
+        List<Integer> traineeIds,
         Integer trainerId,
         String trainingName,
         TrainingType trainingType,

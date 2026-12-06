@@ -6,13 +6,14 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
 import com.epam.dao.TrainingDao;
-import com.epam.dao.impl.TraineeDaoInMem;
-import com.epam.dao.impl.TrainerDaoInMem;
-import com.epam.dao.impl.TrainingDaoInMem;
+import com.epam.dao.impl.mem.TraineeDaoInMem;
+import com.epam.dao.impl.mem.TrainerDaoInMem;
+import com.epam.dao.impl.mem.TrainingDaoInMem;
 import com.epam.domain.Trainee;
 import com.epam.domain.Trainer;
 import com.epam.domain.Training;
@@ -22,6 +23,7 @@ import com.epam.storage.UserIdGenerator;
  * InMemConfig
  */
 @Configuration
+@Profile("in-memory")
 public class InMemConfig {
 
     @Bean

@@ -1,4 +1,4 @@
-package com.epam.dao.impl;
+package com.epam.dao.impl.mem;
 
 import java.util.List;
 import java.util.Map;
@@ -28,6 +28,16 @@ public class TrainerDaoInMem implements TrainerDao {
 	public Optional<Trainer> get(Integer id) {
 	    log.debug("Getting trainer with id {}", id);
 		return Optional.ofNullable(trainerData.get(id));
+	}
+
+	@Override
+	public Optional<Trainer> findByUsername(String userName) {
+		if (userName == null || userName.isBlank()) {
+			throw new IllegalArgumentException("Trainer username must not be blank");
+		}
+		return trainerData.values().stream()
+			.filter(trainer -> userName.equals(trainer.getUserName()))
+			.findFirst();
 	}
 
 	@Override

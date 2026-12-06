@@ -1,27 +1,13 @@
 package com.epam.dao;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 import com.epam.domain.Trainee;
+import com.epam.domain.Trainer;
 
-public interface TraineeDao extends Dao<Trainee> {
+public interface TraineeDao extends Dao<Trainee>, UserDao<Trainee> {
+    Set<Integer> getAssignedTrainerIds(Integer traineeId);
 
-
-	@Override
-	public Optional<Trainee> get(Integer id);
-
-	@Override
-	public List<Trainee> getAll();
-
-	@Override
-	public void update(Trainee entity);
-
-	@Override
-	public void delete(Trainee entity);
-
-	@Override
-	public void save(Trainee entity);
-
-
+    void replaceAssignedTrainers(Integer traineeId, List<Trainer> trainers);
 }

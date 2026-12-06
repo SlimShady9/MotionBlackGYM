@@ -1,14 +1,18 @@
-package com.epam.dao.impl;
+package com.epam.dao.impl.mem;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.HashMap;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.epam.dao.TraineeDao;
 import com.epam.domain.Trainee;
+import com.epam.domain.Trainer;
 import com.epam.domain.exeception.EntityNotFoundException;
 import com.epam.storage.UserIdGenerator;
 
@@ -18,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 public class TraineeDaoInMem implements TraineeDao {
 
 	private Map<Integer, Trainee> traineeData;
+	private final Map<Integer, Set<Integer>> assignedTrainerIds = new HashMap<>();
 	private UserIdGenerator userIdGenerator;
 
 
@@ -25,6 +30,16 @@ public class TraineeDaoInMem implements TraineeDao {
 	public Optional<Trainee> get(Integer id) {
 		log.debug("Getting trainee with id {}", id);
 		return Optional.ofNullable(traineeData.get(id));
+	}
+
+	@Override
+	public Optional<Trainee> findByUsername(String userName) {
+		if (userName == null || userName.isBlank()) {
+			throw new IllegalArgumentException("Trainee username must not be blank");
+		}
+		return traineeData.values().stream()
+			.filter(trainee -> userName.equals(trainee.getUserName()))
+			.findFirst();
 	}
 
 	@Override
@@ -53,6 +68,24 @@ public class TraineeDaoInMem implements TraineeDao {
 			log.warn("Cannot delete trainee: id {} not found", id);
 			throw new EntityNotFoundException(Trainee.class.getName());
 		}
+		assignedTrainerIds.remove(id);
+	}
+
+	@Override
+	public Set<Integer> getAssignedTrainerIds(Integer traineeId) {
+		if (!traineeData.containsKey(traineeId)) {
+			throw new EntityNotFoundException(Trainee.class.getName());
+		}
+		return assignedTrainerIds.getOrDefault(traineeId, Set.of());
+	}
+
+	@Override
+	public void replaceAssignedTrainers(Integer traineeId, List<Trainer> trainers) {
+		if (!traineeData.containsKey(traineeId)) {
+			throw new EntityNotFoundException(Trainee.class.getName());
+		}
+		assignedTrainerIds.put(traineeId,
+			trainers.stream().map(Trainer::getUserId).collect(Collectors.toUnmodifiableSet()));
 	}
 
 	@Override

@@ -11,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.epam.dao.impl.mem.TrainerDaoInMem;
 import com.epam.domain.Trainer;
 import com.epam.domain.exeception.EntityNotFoundException;
 import com.epam.storage.UserIdGenerator;
@@ -49,6 +50,19 @@ class TrainerDaoInMemTest {
     void rejectsSavingTrainerWithExistingId() {
         assertThrows(IllegalArgumentException.class, () -> dao.save(trainer(1)));
         assertTrue(data.isEmpty());
+    }
+
+    @Test
+    void findsTrainersByUsername() {
+        var saved = trainer(null);
+        saved.setUserName("coach.trainer");
+        dao.save(saved);
+        dao.save(trainer(null));
+
+        assertSame(saved, dao.findByUsername("coach.trainer").orElseThrow());
+        assertTrue(dao.findByUsername("missing.trainer").isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> dao.findByUsername(null));
+        assertThrows(IllegalArgumentException.class, () -> dao.findByUsername(" \t"));
     }
 
     @Test

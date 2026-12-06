@@ -6,7 +6,6 @@ package com.epam;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import com.epam.config.AppConfig;
-import com.epam.facade.GymFacade;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -15,12 +14,7 @@ public class App {
 
     public static void main(String[] args) {
         try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {
-            var facade = context.getBean(GymFacade.class);
-            log.info("Loaded {} trainees, {} trainers and {} trainings",
-                facade.getAllTrainees().size(),
-                facade.getAllTrainers().size(),
-                facade.getAllTrainings().size()
-            );
+            log.info("Application context started");
         }
     }
 }

@@ -1,12 +1,24 @@
-// Folder-specific settings
-//
-// For a full list of overridable settings, and general information on folder-specific settings,
-// see the documentation: https://zed.dev/docs/configuring-zed#settings-files
 {
   "lsp": {
     "jdtls": {
       "settings": {
-        "data_directory": "/home/juan/.cache/jdtls-motionblackgym"
+        "initialization_options": {
+          "settings": {
+            "java": {
+              "autobuild": {
+                "enabled": true
+              },
+              "configuration": {
+                "updateBuildConfiguration": "automatic"
+              },
+              "import": {
+                "gradle": {
+                  "enabled": true
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
