@@ -8,14 +8,32 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import com.epam.facade.GymFacade;
 import com.epam.web.ApiExceptionHandler;
-import com.epam.web.GymController;
+import com.epam.web.AuthenticationController;
+import com.epam.web.TraineeController;
+import com.epam.web.TrainerController;
+import com.epam.web.TrainingController;
 
 @Configuration
 @EnableWebMvc
 public class WebConfig implements WebMvcConfigurer {
     @Bean
-    public GymController gymController(GymFacade facade) {
-        return new GymController(facade);
+    public AuthenticationController authenticationController(GymFacade facade) {
+        return new AuthenticationController(facade);
+    }
+
+    @Bean
+    public TraineeController traineeController(GymFacade facade) {
+        return new TraineeController(facade);
+    }
+
+    @Bean
+    public TrainerController trainerController(GymFacade facade) {
+        return new TrainerController(facade);
+    }
+
+    @Bean
+    public TrainingController trainingController(GymFacade facade) {
+        return new TrainingController(facade);
     }
 
     @Bean

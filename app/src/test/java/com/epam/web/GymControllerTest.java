@@ -9,13 +9,14 @@ import java.util.Base64;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
+import com.epam.TestApplicationContext;
 import com.epam.config.AppConfig;
 import com.epam.facade.GymFacade;
 import com.epam.service.AuthenticationService;
@@ -24,20 +25,21 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class GymControllerTest {
-    private AnnotationConfigApplicationContext context;
+
+    private ConfigurableApplicationContext context;
     private LocalValidatorFactoryBean validator;
     private MockMvc mvc;
     private final JsonMapper json = JsonMapper.builder().build();
 
     @BeforeEach
     void setUp() {
-        context = new AnnotationConfigApplicationContext();
-        context.getEnvironment().setActiveProfiles("in-memory");
-        context.register(AppConfig.class);
-        context.refresh();
+        context = TestApplicationContext.start("local", AppConfig.class);
         validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mvc = MockMvcBuilders.standaloneSetup(new GymController(context.getBean(GymFacade.class)))
+        var facade = context.getBean(GymFacade.class);
+        mvc = MockMvcBuilders.standaloneSetup(
+            new AuthenticationController(facade), new TraineeController(facade),
+            new TrainerController(facade), new TrainingController(facade))
             .setControllerAdvice(new ApiExceptionHandler()).setValidator(validator)
             .addFilters(new RequestFilter(context.getBean(AuthenticationService.class))).build();
     }

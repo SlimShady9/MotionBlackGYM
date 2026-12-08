@@ -12,6 +12,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
 public class TrainingTypeDbDao implements TrainingTypeDao {
+
     @PersistenceContext
     private EntityManager entityManager;
 

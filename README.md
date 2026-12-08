@@ -2,18 +2,31 @@
 
 ## Ejecutar la API
 
-Se requiere Java 25. Para iniciar con almacenamiento en memoria:
+Se requiere Java 25. Para iniciar con almacenamiento en memoria (perfil
+`local`, predeterminado):
 
 ```sh
-SPRING_PROFILES_ACTIVE=in-memory ./gradlew :app:run
+./gradlew :app:bootRun
 ```
 
+El perfil `dev` utiliza H2 en memoria, carga el catalogo inicial y pierde sus
+datos al detener la aplicacion: `SPRING_PROFILES_ACTIVE=dev ./gradlew :app:bootRun`.
+
+El perfil `prod` requiere PostgreSQL: defina `POSTGRES_PASSWORD` y, si es
+necesario, `POSTGRES_URL` y `POSTGRES_USER`, y ejecute
+`SPRING_PROFILES_ACTIVE=prod ./gradlew :app:bootRun`. Los perfiles `dev` y
+`prod` cargan los tipos faltantes de
+`app/src/main/resources/db/training-type-data.sql` al iniciar, sin modificar
+tipos existentes. Si un ID requerido pertenece a otro tipo, el arranque falla
+y se debe resolver el conflicto en la base.
+Tambien puede definir esas variables en `app/.env`, usando el formato
+`CLAVE=valor` de Java properties; el archivo se carga desde el directorio
+de trabajo de la aplicacion y no debe incluirse en Git.
+La configuracion JPA actual actualiza el esquema al iniciar, tambien en `prod`;
+revise esta politica antes de usar una base de produccion.
+
 La API escucha en `http://localhost:8080/api`. El puerto puede cambiarse con
-`JAVA_TOOL_OPTIONS=-Dserver.port=8081`. En el perfil `dba` se necesita
-PostgreSQL y la configuracion de `app/src/main/resources/application.properties`;
-defina `POSTGRES_PASSWORD` en el entorno y cargue el catalogo con
-`app/src/main/resources/db/training-type-data.sql` en una base preparada.
-No ejecute el script dos veces sin comprobar antes los datos existentes.
+`JAVA_TOOL_OPTIONS=-Dserver.port=8081`.
 
 El servidor embebido utiliza HTTP. **HTTP Basic envia credenciales en cada
 solicitud**: para uso fuera de una maquina local configure HTTPS mediante un
@@ -22,6 +35,22 @@ Registrar un trainee o trainer es publico. Los demas endpoints requieren
 `Authorization: Basic ...`. La autenticacion no implementa autorizacion por
 propietario ni por rol, por lo que un usuario autenticado puede operar sobre
 otros perfiles.
+
+La autenticacion mediante `AuthenticationAspect` en la facade solo se aplica
+con el perfil `local`. En `dev` y `prod`, las llamadas directas a la facade no
+son autenticadas por el aspecto; el filtro HTTP sigue protegiendo `/api/*`.
+Las metricas `gym.facade.authentication.attempts` y
+`gym.facade.authentication.rejections` cuentan las validaciones del aspecto,
+no las peticiones HTTP.
+
+La metrica `gym.operations` cuenta llamadas a metodos publicos de controladores,
+servicios y DAO gestionados por Spring, con etiquetas de capa, componente,
+operacion y resultado. `success` significa que el metodo retorno sin lanzar
+una excepcion; no garantiza el commit de una transaccion externa. `failure`
+indica una excepcion propagada. No incluye llamadas internas al mismo objeto
+ni errores HTTP anteriores al controlador, como validaciones o autenticacion.
+Para controladores, la etiqueta `component` identifica `AuthenticationController`,
+`TraineeController`, `TrainerController` o `TrainingController`.
 
 La especificacion OpenAPI esta en
 [`app/src/main/resources/docs/openapi.yaml`](app/src/main/resources/docs/openapi.yaml)
@@ -43,5 +72,4 @@ las variables de usuario y contraseña en el entorno local, sin compartirlas.
 
 El informe HTML queda en `app/build/reports/jacoco/test/html/index.html` y la
 verificacion exige un minimo de 80% de lineas en la suite completa, que incluye
-pruebas unitarias y de integracion. Para las pruebas opcionales con PostgreSQL,
-configure la base y ejecute con `DB_INTEGRATION_TESTS=true`.
+pruebas unitarias y de integracion.

@@ -3,62 +3,15 @@
  */
 package com.epam;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 
-import org.apache.catalina.startup.Tomcat;
-import org.apache.tomcat.util.descriptor.web.FilterDef;
-import org.apache.tomcat.util.descriptor.web.FilterMap;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
-import org.springframework.web.servlet.DispatcherServlet;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-import com.epam.config.AppConfig;
-import com.epam.config.WebConfig;
-import com.epam.service.AuthenticationService;
-import com.epam.web.RequestFilter;
 
-import lombok.extern.slf4j.Slf4j;
-
-@Slf4j
+@SpringBootApplication
 public class App {
 
     public static void main(String[] args) throws Exception {
-        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {
-            var tomcat = createServer(context, Integer.getInteger("server.port", 8080), Path.of("build", "tomcat"));
-            try {
-                tomcat.start();
-                log.info("Application started on port {}", tomcat.getConnector().getLocalPort());
-                tomcat.getServer().await();
-            } finally {
-                tomcat.stop();
-                tomcat.destroy();
-            }
-        }
-
-    }
-
-    static Tomcat createServer(AnnotationConfigApplicationContext context, int port, Path basePath) throws Exception {
-        var tomcat = new Tomcat();
-        tomcat.setPort(port);
-        var base = Files.createDirectories(basePath).toAbsolutePath().toString();
-        tomcat.setBaseDir(base);
-        tomcat.getConnector();
-        var servletContext = tomcat.addContext("", base);
-        var web = new AnnotationConfigWebApplicationContext();
-        web.setParent(context);
-        web.register(WebConfig.class);
-        var dispatcher = Tomcat.addServlet(servletContext, "dispatcher", new DispatcherServlet(web));
-        dispatcher.setLoadOnStartup(1);
-        servletContext.addServletMappingDecoded("/", "dispatcher");
-        var filter = new FilterDef();
-        filter.setFilterName("requestFilter");
-        filter.setFilter(new RequestFilter(context.getBean(AuthenticationService.class)));
-        servletContext.addFilterDef(filter);
-        var mapping = new FilterMap();
-        mapping.setFilterName("requestFilter");
-        mapping.addURLPattern("/api/*");
-        servletContext.addFilterMap(mapping);
-        return tomcat;
+        SpringApplication.run(App.class, args);
     }
 }

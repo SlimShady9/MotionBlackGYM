@@ -3,7 +3,10 @@ package com.epam.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.context.annotation.Profile;
 
+import com.epam.dao.TraineeDao;
+import com.epam.dao.TrainerDao;
 import com.epam.facade.GymFacade;
 import com.epam.security.AuthenticationAspect;
 import com.epam.service.AuthenticationService;
@@ -14,6 +17,7 @@ import com.epam.service.util.PasswordGenerator;
 import com.epam.service.util.PasswordHasher;
 import com.epam.service.util.UsernameGenerator;
 
+import io.micrometer.core.instrument.MeterRegistry;
 
 /**
  * ServiceConfig
@@ -38,6 +42,11 @@ public class ServiceConfig {
     }
 
     @Bean
+    public OperationMonitoringAspect operationMonitoringAspect(MeterRegistry meterRegistry) {
+        return new OperationMonitoringAspect(meterRegistry);
+    }
+
+    @Bean
     public TraineeService traineeService() {
         return new TraineeService();
     }
@@ -53,13 +62,16 @@ public class ServiceConfig {
     }
 
     @Bean
-    public AuthenticationService authenticationService() {
-        return new AuthenticationService();
+    public AuthenticationService authenticationService(
+        TraineeDao traineeDao, TrainerDao trainerDao, PasswordHasher passwordHasher
+    ) {
+        return new AuthenticationService(traineeDao, trainerDao, passwordHasher);
     }
 
     @Bean
-    public AuthenticationAspect authenticationAspect(AuthenticationService authenticationService) {
-        return new AuthenticationAspect(authenticationService);
+    @Profile("local")
+    public AuthenticationAspect authenticationAspect(AuthenticationService authenticationService, MeterRegistry meterRegistry) {
+        return new AuthenticationAspect(authenticationService, meterRegistry);
     }
 
     @Bean
