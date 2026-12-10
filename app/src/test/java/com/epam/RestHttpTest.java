@@ -108,5 +108,9 @@ class RestHttpTest {
         given().port(port).auth().preemptive().basic(username, password)
             .get("/api/docs/openapi.yaml").then().statusCode(200)
             .body(containsString("openapi: 3.0.3"));
+
+        given().port(port).get("/actuator/beans").then().statusCode(200)
+            .body("contexts", notNullValue())
+            .body(containsString("authenticationService"));
     }
 }

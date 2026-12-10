@@ -52,6 +52,10 @@ ni errores HTTP anteriores al controlador, como validaciones o autenticacion.
 Para controladores, la etiqueta `component` identifica `AuthenticationController`,
 `TraineeController`, `TrainerController` o `TrainingController`.
 
+El endpoint `/actuator/beans` muestra los beans registrados en el contexto de
+Spring. El filtro de `/api/*` no protege los endpoints de Actuator; restrinja
+su acceso mediante una red o proxy seguro antes de exponer la aplicacion.
+
 La especificacion OpenAPI esta en
 [`app/src/main/resources/docs/openapi.yaml`](app/src/main/resources/docs/openapi.yaml)
 y se sirve en `/api/docs/openapi.yaml` con autenticacion. El contrato es
