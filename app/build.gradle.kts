@@ -9,6 +9,7 @@ plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
     application
     jacoco
+    alias(libs.plugins.spring.boot)
 
 }
 
@@ -18,20 +19,29 @@ repositories {
 }
 
 dependencies {
-    val springVersion = "7.1.0"
+    implementation(platform(libs.spring.boot.bom))
 
-    // Use JUnit Jupiter for testing.
-    testImplementation(libs.junit.jupiter)
-    testImplementation("io.rest-assured:rest-assured:5.5.7")
+    // Spring starters
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-aspectj")
+    implementation("org.springframework.boot:spring-boot-starter-log4j2")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
+
+    // Micrometer
+    implementation("io.micrometer:micrometer-registry-prometheus")
+
+    // Open api spring doc
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+
+    testImplementation("io.rest-assured:rest-assured:6.0.0")
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testRuntimeOnly("com.h2database:h2:2.3.232")
+    runtimeOnly("com.h2database:h2:2.3.232")
 
-    implementation ("org.slf4j:slf4j-api:2.0.17")
-
-    implementation("org.apache.logging.log4j:log4j-api:2.24.3")
-    implementation("org.apache.logging.log4j:log4j-core:2.24.3")
-    implementation("org.apache.logging.log4j:log4j-slf4j2-impl:2.24.3")
 
     compileOnly("org.projectlombok:lombok:1.18.48")
 	annotationProcessor("org.projectlombok:lombok:1.18.48")
@@ -39,39 +49,20 @@ dependencies {
 	testCompileOnly("org.projectlombok:lombok:1.18.48")
 	testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
 
-	// Spring (core, context, test)
-	implementation("org.springframework:spring-context:$springVersion")
-	implementation("org.springframework:spring-webmvc:$springVersion")
-	testImplementation("org.springframework:spring-test:$springVersion")
-	implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.14")
-	implementation("org.hibernate.validator:hibernate-validator:9.0.1.Final")
-	implementation("org.glassfish.expressly:expressly:6.0.0")
-	implementation("io.swagger.core.v3:swagger-annotations-jakarta:2.2.39")
-
-	// Spring aop annotation @around @after
-	implementation("org.aspectj:aspectjweaver:1.9.27")
-
 	// Spring-security crypto
-	implementation("org.springframework.security:spring-security-crypto:7.1.0")
-
-	// Spring orm para el manager local de transacciones
-	implementation("org.springframework:spring-orm:$springVersion")
+	implementation("org.springframework.security:spring-security-crypto")
 
 	// Jackson
 	implementation("tools.jackson.core:jackson-databind:3.3.0")
 
-	// Hibernate
-	implementation("org.hibernate.orm:hibernate-core:7.4.17.Final")
-
 	// PosgresSQL driver
 	implementation("org.postgresql:postgresql:42.7.15")
 
-	// Hikari Datasource
-	implementation("com.zaxxer:HikariCP:7.1.0")
 
+}
 
-    // This dependency is used by the application.
-    implementation(libs.guava)
+configurations.configureEach {
+    exclude(group = "org.springframework.boot", module = "spring-boot-starter-logging")
 }
 
 // Apply a specific Java toolchain to ease working on different environments.

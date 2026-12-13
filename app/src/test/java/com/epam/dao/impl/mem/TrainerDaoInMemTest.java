@@ -1,4 +1,4 @@
-package com.epam.dao.impl;
+package com.epam.dao.impl.mem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -11,7 +11,6 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.epam.dao.impl.mem.TrainerDaoInMem;
 import com.epam.domain.Trainer;
 import com.epam.domain.exeception.EntityNotFoundException;
 import com.epam.storage.UserIdGenerator;

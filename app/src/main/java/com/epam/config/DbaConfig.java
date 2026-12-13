@@ -6,9 +6,14 @@ import javax.sql.DataSource;
 
 import org.hibernate.cfg.JdbcSettings;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
@@ -38,14 +43,25 @@ import jakarta.persistence.Persistence;
 @EnableTransactionManagement
 public class DbaConfig {
 
+    @Bean
+    @Profile("dev | prod")
+    public ApplicationRunner loadTrainingTypes(DataSource dataSource) {
+        return args -> new ResourceDatabasePopulator(new ClassPathResource("db/training-type-data.sql"))
+            .execute(dataSource);
+    }
+
     @Bean(destroyMethod = "close") // Indica el metodo a llamar cuando al app context elimine el bean
     public DataSource dataSource(
         @Value("${hikari.pool.max-pool-size}") Integer maxPoolSize,
         @Value("${db.url}") String jdbcUrl,
         @Value("${db.username}") String user,
-        @Value("${db.password}") String password
+        @Value("${db.password}") String password,
+        Environment environment
 
     ) {
+        if (environment.acceptsProfiles(Profiles.of("dev & !prod")) && !jdbcUrl.startsWith("jdbc:h2:mem:")) {
+            throw new IllegalStateException("The dev profile requires an in-memory H2 database");
+        }
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl(jdbcUrl);
         config.setUsername(user);

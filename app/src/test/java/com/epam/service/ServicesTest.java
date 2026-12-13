@@ -18,8 +18,9 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
 
+import com.epam.TestApplicationContext;
 import com.epam.config.AppConfig;
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
@@ -38,17 +39,14 @@ import com.epam.service.util.PasswordHasher;
 
 class ServicesTest {
 
-    private AnnotationConfigApplicationContext context;
+    private ConfigurableApplicationContext context;
     private TraineeService trainees;
     private TrainerService trainers;
     private TrainingService trainings;
 
     @BeforeEach
     void setUp() {
-        context = new AnnotationConfigApplicationContext();
-        context.getEnvironment().setActiveProfiles("in-memory");
-        context.register(AppConfig.class);
-        context.refresh();
+        context = TestApplicationContext.start("local", AppConfig.class);
         trainees = context.getBean(TraineeService.class);
         trainers = context.getBean(TrainerService.class);
         trainings = context.getBean(TrainingService.class);

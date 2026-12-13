@@ -2,8 +2,6 @@ package com.epam.service;
 
 import java.util.Objects;
 
-import org.springframework.beans.factory.annotation.Autowired;
-
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
 import com.epam.domain.Trainee;
@@ -16,27 +14,40 @@ import com.epam.service.util.PasswordHasher;
 import com.epam.service.util.validator.AuthenticationValidator;
 
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 /**
  * AuthenticationService
  */
+@Slf4j
 @Transactional
 public class AuthenticationService {
 
-    private TraineeDao traineeDao;
-    private TrainerDao trainerDao;
-    private PasswordHasher passwordHasher;
+    private final TraineeDao traineeDao;
+    private final TrainerDao trainerDao;
+    private final PasswordHasher passwordHasher;
+
+    public AuthenticationService(
+        TraineeDao traineeDao,
+        TrainerDao trainerDao,
+        PasswordHasher passwordHasher
+    ) {
+        this.traineeDao = traineeDao;
+        this.trainerDao = trainerDao;
+        this.passwordHasher = passwordHasher;
+    }
 
 	public User validateCredentials(String username, String password) {
-
-
 		User user = getUserByCredentials(username);
 
         if (!user.getIsActive()) {
+            log.warn("Authentication failed: inactive user");
             throw new InactiveUserException();
         }
         if (user.getPassword() == null || !passwordHasher.matches(password, user.getPassword())) {
+            log.warn("Authentication failed: invalid credentials");
             throw new InvalidCredentialsExcepcion(username);
         }
+        log.debug("Authentication succeeded");
         return user;
 	}
 
@@ -64,7 +75,7 @@ public class AuthenticationService {
 			}
 			default -> throw new UnsupportedOperationException("Unsupported user type for password change");
 		}
-
+        log.info("Password update submitted");
 
 	}
 
@@ -76,22 +87,9 @@ public class AuthenticationService {
         return trainee
             .<User>map(te -> te)
             .or(() -> trainer.map(tr -> tr))
-            .orElseThrow(() -> new InvalidCredentialsExcepcion(username));
+            .orElseThrow(() -> {
+                log.warn("Authentication failed: invalid credentials");
+                return new InvalidCredentialsExcepcion(username);
+            });
 	}
-
-
-	@Autowired
-    public void setTrainerDao(TrainerDao trainerDao) {
-        this.trainerDao = trainerDao;
-    }
-
-    @Autowired
-    public void setTraineeDao(TraineeDao traineeDao) {
-        this.traineeDao = traineeDao;
-    }
-
-    @Autowired
-    public void setPasswordHasher(PasswordHasher passwordHasher) {
-        this.passwordHasher = passwordHasher;
-    }
 }
