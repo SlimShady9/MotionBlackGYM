@@ -24,8 +24,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
     "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-    "spring.security.user.name=actuator-test",
-    "spring.security.user.password=actuator-test-password"
+    "security.actuator.username=actuator-test",
+    "security.actuator.password=actuator-test-password"
 })
 @ActiveProfiles("local")
 class RestHttpTest {
@@ -114,10 +114,19 @@ class RestHttpTest {
             .body(containsString("openapi: 3.0.3"));
 
         given().port(port).get("/actuator/beans").then().statusCode(401);
+        given().port(port).auth().preemptive().basic(username, password)
+            .get("/actuator/beans").then().statusCode(401);
+        given().port(port).auth().preemptive().basic("actuator-test", "wrong")
+            .get("/actuator/beans").then().statusCode(401);
         given().port(port).auth().preemptive().basic("actuator-test", "actuator-test-password")
             .get("/actuator/beans").then().statusCode(200)
             .body("contexts", notNullValue())
             .body(containsString("authenticationService"));
+        given().port(port).auth().preemptive().basic("actuator-test", "actuator-test-password")
+            .get("/actuator/beans").then().statusCode(200);
+        given().port(port).contentType("application/json")
+            .body(java.util.Map.of("username", "actuator-test", "password", "actuator-test-password"))
+            .post("/api/login").then().statusCode(401);
     }
 
     private String login(String username, String password) {

@@ -25,7 +25,9 @@ import org.springframework.test.context.ActiveProfiles;
     "db.url=jdbc:h2:mem:prod_catalog",
     "db.username=sa",
     "db.password=",
-    "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+    "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "security.actuator.username=actuator-test",
+    "security.actuator.password=actuator-test-password"
 })
 @ActiveProfiles("prod")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

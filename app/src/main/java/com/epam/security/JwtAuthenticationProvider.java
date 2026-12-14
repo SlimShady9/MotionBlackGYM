@@ -10,10 +10,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 
-import com.epam.facade.GymFacade;
 import com.epam.domain.exeception.InactiveUserException;
 import com.epam.domain.exeception.InvalidCredentialsExcepcion;
-import com.epam.dto.request.Credentials;
+import com.epam.service.AuthenticationService;
 
 import lombok.AllArgsConstructor;
 
@@ -23,8 +22,7 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class JwtAuthenticationProvider implements AuthenticationProvider{
 
-    private final GymFacade gymFacade;
-
+    private final AuthenticationService authenticationService;
 
 	@Override
 	public @Nullable Authentication authenticate(Authentication authentication) throws AuthenticationException {
@@ -37,7 +35,7 @@ public class JwtAuthenticationProvider implements AuthenticationProvider{
             throw new BadCredentialsException("Invalid credentials");
         }
         try {
-            var user = gymFacade.validateCredentials(new Credentials(username, password));
+            var user = authenticationService.validateCredentials(username, password);
             var userId = Objects.requireNonNull(user.getUserId(), "Authenticated user must have an ID");
             return UsernamePasswordAuthenticationToken.authenticated(userId.toString(), null, List.of());
         } catch (InvalidCredentialsExcepcion | InactiveUserException exception) {
@@ -49,7 +47,5 @@ public class JwtAuthenticationProvider implements AuthenticationProvider{
 	public boolean supports(Class<?> authentication) {
 		return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);
 	}
-
-
 
 }

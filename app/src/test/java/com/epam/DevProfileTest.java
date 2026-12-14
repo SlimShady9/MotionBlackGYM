@@ -20,7 +20,11 @@ import com.epam.domain.TrainingType;
 import com.epam.security.AuthenticationAspect;
 
 import io.micrometer.core.instrument.MeterRegistry;
-@SpringBootTest(classes = App.class, properties = "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+@SpringBootTest(classes = App.class, properties = {
+    "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "security.actuator.username=actuator-test",
+    "security.actuator.password=actuator-test-password"
+})
 @ActiveProfiles("dev")
 class DevProfileTest {
     @Autowired

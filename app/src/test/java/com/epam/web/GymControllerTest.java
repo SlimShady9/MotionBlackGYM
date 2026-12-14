@@ -28,7 +28,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(classes = App.class, properties = {
     "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-    "security.jwt.lifetime=PT2M"
+    "security.jwt.lifetime=PT2M",
+    "security.actuator.username=actuator-test",
+    "security.actuator.password=actuator-test-password"
 })
 @ActiveProfiles("local")
 class GymControllerTest {

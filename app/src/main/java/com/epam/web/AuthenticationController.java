@@ -4,7 +4,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,14 +30,17 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api")
 public class AuthenticationController {
+
     private final GymFacade facade;
     private final JwtService jwtService;
     private final Duration tokenLifetime;
+    private final AuthenticationManager authenticationManager;
 
     public AuthenticationController(
         GymFacade facade,
         JwtService jwtService,
-        Duration tokenLifetime
+        @Value("${security.jwt.lifetime}") Duration tokenLifetime,
+        @Qualifier("apiAuthenticationManager") AuthenticationManager authenticationManager
     ) {
          this.facade = facade;
          this.jwtService = jwtService;
@@ -41,13 +48,15 @@ public class AuthenticationController {
              throw new IllegalArgumentException("JWT lifetime must be at least two seconds");
          }
          this.tokenLifetime = tokenLifetime;
+         this.authenticationManager = authenticationManager;
     }
 
     @Operation(summary = "Login within a user credentials")
     @PostMapping("/login")
     public String login(@Valid @RequestBody Login login) {
-        var user = facade.validateCredentials(new Credentials(login.username(), login.password()));
-        var token = jwtService.createToken(Objects.requireNonNull(user.getUserId()).toString(),
+        var user = new UsernamePasswordAuthenticationToken(login.username(), login.password());
+        var auth = authenticationManager.authenticate(user);
+        var token = jwtService.createToken(Objects.requireNonNull(auth.getName()).toString(),
             Instant.now().plus(tokenLifetime));
         return token;
     }

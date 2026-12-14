@@ -20,12 +20,6 @@ import com.epam.web.TrainingController;
 @Configuration
 @EnableWebMvc
 public class WebConfig implements WebMvcConfigurer {
-    @Bean
-    public AuthenticationController authenticationController(
-        GymFacade facade, JwtService jwtService, @Value("${security.jwt.lifetime}") Duration tokenLifetime
-    ) {
-        return new AuthenticationController(facade, jwtService, tokenLifetime);
-    }
 
     @Bean
     public TraineeController traineeController(GymFacade facade) {

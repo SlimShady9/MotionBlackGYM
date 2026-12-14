@@ -25,6 +25,10 @@ de trabajo de la aplicacion y no debe incluirse en Git.
 Defina `SECURITY_JWT_SECRET` como una clave aleatoria de al menos 32 bytes
 codificada en Base64. Opcionalmente, `JWT_LIFETIME` define la duracion en formato
 ISO-8601; por defecto es `PT15M`.
+Defina tambien `ACTUATOR_USERNAME` y `ACTUATOR_PASSWORD` como credenciales
+tecnicas distintas de los usuarios de la API. La contraseña se guarda como
+BCrypt en memoria; proteja el archivo `.env`, pues contiene la contraseña en
+texto plano.
 La configuracion JPA actual actualiza el esquema al iniciar, tambien en `prod`;
 revise esta politica antes de usar una base de produccion.
 
