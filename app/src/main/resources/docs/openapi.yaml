@@ -3,13 +3,12 @@ info:
   title: MotionBlackGYM API
   version: 1.0.0
   description: >
-    All operations except registration require HTTP Basic authentication over HTTPS.
+    All operations except registration and login require Bearer JWT over HTTPS.
     Dates use ISO 8601 UTC and training durations are expressed in milliseconds.
-    A request receives an X-Transaction-Id response header.
 servers:
   - url: /api
 security:
-  - basicAuth: []
+  - bearerAuth: []
 paths:
   /trainees:
     post:
@@ -47,11 +46,27 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Registration' }
         '400': { $ref: '#/components/responses/BadRequest' }
-  /authentication:
-    get:
-      summary: Verify credentials
+  /login:
+    post:
+      summary: Authenticate and issue a JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, minLength: 1 }
+                password: { type: string, format: password, minLength: 1 }
       responses:
-        '200': { description: Authentication succeeded }
+        '200':
+          description: Signed JWT
+          content:
+            text/plain:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /users/{username}/password:
     parameters:
@@ -68,6 +83,7 @@ paths:
         '200': { description: Password changed }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Authenticated user does not match the requested user }
   /trainees/{username}:
     parameters:
       - { $ref: '#/components/parameters/Username' }
@@ -281,7 +297,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
-    basicAuth: { type: http, scheme: basic }
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
     Username:
       in: path

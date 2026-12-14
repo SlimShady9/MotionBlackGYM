@@ -21,6 +21,9 @@ public final class ApiModels {
     public record Registration(String username, String password) {
         @Override public String toString() { return "Registration[username=" + username + ", password=[REDACTED]]"; }
     }
+    public record Login(@NotBlank String username, @NotBlank String password) {
+        @Override public String toString() { return "Login[username=" + username + ", password=[REDACTED]]"; }
+    }
     public record PasswordChange(@NotBlank String oldPassword, @NotBlank String newPassword) {
         @Override public String toString() { return "PasswordChange[REDACTED]"; }
     }

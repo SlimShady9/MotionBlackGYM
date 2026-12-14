@@ -70,8 +70,8 @@ public class ServiceConfig {
 
     @Bean
     @Profile("local")
-    public AuthenticationAspect authenticationAspect(AuthenticationService authenticationService, MeterRegistry meterRegistry) {
-        return new AuthenticationAspect(authenticationService, meterRegistry);
+    public AuthenticationAspect authenticationAspect(MeterRegistry meterRegistry) {
+        return new AuthenticationAspect(meterRegistry);
     }
 
     @Bean

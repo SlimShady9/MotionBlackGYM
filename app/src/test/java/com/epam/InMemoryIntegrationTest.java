@@ -14,7 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import com.epam.facade.GymFacade;
 import com.epam.security.AuthenticationAspect;
 
-@SpringBootTest(classes = App.class)
+@SpringBootTest(classes = App.class, properties = "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 @ActiveProfiles("local")
 class InMemoryIntegrationTest {
     @Autowired

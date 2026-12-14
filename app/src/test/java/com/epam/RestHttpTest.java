@@ -22,7 +22,11 @@ import com.epam.service.TrainingService;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
+    "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "spring.security.user.name=actuator-test",
+    "spring.security.user.password=actuator-test-password"
+})
 @ActiveProfiles("local")
 class RestHttpTest {
 
@@ -57,8 +61,12 @@ class RestHttpTest {
             .post("/api/trainees").then().statusCode(201).extract();
         assertEquals(controllerSuccess + 1, count("controller", "TraineeController", "registerTrainee", "success"));
 
+        var authenticationSuccess = count("controller", "AuthenticationController", "login", "success");
+        var token = login(registered.path("username"), registered.path("password"));
+        assertEquals(authenticationSuccess + 1, count("controller", "AuthenticationController", "login", "success"));
+
         var controllerFailure = count("controller", "TraineeController", "getTrainee", "failure");
-        given().port(port).auth().preemptive().basic(registered.path("username"), registered.path("password"))
+        given().port(port).auth().oauth2(token)
             .get("/api/trainees/unknown.metric.user").then().statusCode(404);
         assertEquals(controllerFailure + 1, count("controller", "TraineeController", "getTrainee", "failure"));
 
@@ -68,17 +76,13 @@ class RestHttpTest {
             .post("/api/trainers").then().statusCode(201);
         assertEquals(trainerSuccess + 1, count("controller", "TrainerController", "registerTrainer", "success"));
 
-        var authenticationSuccess = count("controller", "AuthenticationController", "login", "success");
-        given().port(port).auth().preemptive().basic(registered.path("username"), registered.path("password"))
-            .get("/api/authentication").then().statusCode(200);
-        assertEquals(authenticationSuccess + 1, count("controller", "AuthenticationController", "login", "success"));
-
         var trainingSuccess = count("controller", "TrainingController", "trainingTypes", "success");
-        given().port(port).auth().preemptive().basic(registered.path("username"), registered.path("password"))
+        given().port(port).auth().oauth2(token)
             .get("/api/training-types").then().statusCode(200);
         assertEquals(trainingSuccess + 1, count("controller", "TrainingController", "trainingTypes", "success"));
 
-        given().port(port).get("/actuator/prometheus").then().statusCode(200)
+        given().port(port).auth().preemptive().basic("actuator-test", "actuator-test-password")
+            .get("/actuator/prometheus").then().statusCode(200)
             .body(containsString("gym_operations_total"));
     }
 
@@ -92,25 +96,33 @@ class RestHttpTest {
     void startsServletAndServesAuthenticatedRequestsAndOpenApi() {
         var registered = given().port(port).contentType("application/json")
             .body("{\"firstName\":\"Http\",\"lastName\":\"Client\"}")
-            .post("/api/trainees").then().statusCode(201)
-            .header("X-Transaction-Id", notNullValue()).extract();
+            .post("/api/trainees").then().statusCode(201).extract();
 
         var username = registered.path("username").toString();
         var password = registered.path("password").toString();
+        var token = login(username, password);
 
         given().port(port).get("/api/training-types").then().statusCode(401)
-            .header("WWW-Authenticate", containsString("Basic"));
+            .header("WWW-Authenticate", containsString("Bearer"));
 
-        given().port(port).auth().preemptive().basic(username, password)
+        given().port(port).auth().oauth2(token)
             .get("/api/trainees/{username}", username).then().statusCode(200)
             .body("username", equalTo(username));
 
-        given().port(port).auth().preemptive().basic(username, password)
+        given().port(port).auth().oauth2(token)
             .get("/api/docs/openapi.yaml").then().statusCode(200)
             .body(containsString("openapi: 3.0.3"));
 
-        given().port(port).get("/actuator/beans").then().statusCode(200)
+        given().port(port).get("/actuator/beans").then().statusCode(401);
+        given().port(port).auth().preemptive().basic("actuator-test", "actuator-test-password")
+            .get("/actuator/beans").then().statusCode(200)
             .body("contexts", notNullValue())
             .body(containsString("authenticationService"));
+    }
+
+    private String login(String username, String password) {
+        return given().port(port).contentType("application/json")
+            .body(java.util.Map.of("username", username, "password", password))
+            .post("/api/login").then().statusCode(200).extract().asString();
     }
 }

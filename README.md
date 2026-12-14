@@ -22,19 +22,24 @@ y se debe resolver el conflicto en la base.
 Tambien puede definir esas variables en `app/.env`, usando el formato
 `CLAVE=valor` de Java properties; el archivo se carga desde el directorio
 de trabajo de la aplicacion y no debe incluirse en Git.
+Defina `SECURITY_JWT_SECRET` como una clave aleatoria de al menos 32 bytes
+codificada en Base64. Opcionalmente, `JWT_LIFETIME` define la duracion en formato
+ISO-8601; por defecto es `PT15M`.
 La configuracion JPA actual actualiza el esquema al iniciar, tambien en `prod`;
 revise esta politica antes de usar una base de produccion.
 
 La API escucha en `http://localhost:8080/api`. El puerto puede cambiarse con
 `JAVA_TOOL_OPTIONS=-Dserver.port=8081`.
 
-El servidor embebido utiliza HTTP. **HTTP Basic envia credenciales en cada
-solicitud**: para uso fuera de una maquina local configure HTTPS mediante un
-proxy inverso confiable; no envie credenciales por una red sin cifrar.
-Registrar un trainee o trainer es publico. Los demas endpoints requieren
-`Authorization: Basic ...`. La autenticacion no implementa autorizacion por
-propietario ni por rol, por lo que un usuario autenticado puede operar sobre
-otros perfiles.
+El servidor embebido utiliza HTTP: para uso fuera de una maquina local configure
+HTTPS mediante un proxy inverso confiable; no envie credenciales ni tokens por
+una red sin cifrar. Registrar un trainee o trainer y `POST /api/login` son
+publicos. El login recibe usuario y contraseña y devuelve un JWT como texto. Los
+demas endpoints de `/api` requieren `Authorization: Bearer ...`. A excepcion
+del cambio de contraseña, no se implementa autorizacion por propietario ni por
+rol, por lo que un usuario autenticado puede operar sobre otros perfiles.
+La seguridad esta en transicion: aun faltan bloqueo por intentos, revocacion de
+tokens, entrega segura de credenciales y JWT en el registro.
 
 La autenticacion mediante `AuthenticationAspect` en la facade solo se aplica
 con el perfil `local`. En `dev` y `prod`, las llamadas directas a la facade no
@@ -53,8 +58,9 @@ Para controladores, la etiqueta `component` identifica `AuthenticationController
 `TraineeController`, `TrainerController` o `TrainingController`.
 
 El endpoint `/actuator/beans` muestra los beans registrados en el contexto de
-Spring. El filtro de `/api/*` no protege los endpoints de Actuator; restrinja
-su acceso mediante una red o proxy seguro antes de exponer la aplicacion.
+Spring. Actuator requiere HTTP Basic mediante su cadena de seguridad; configure
+credenciales tecnicas fuera del codigo y restrinja tambien su acceso mediante
+una red o proxy seguro.
 
 La especificacion OpenAPI esta en
 [`app/src/main/resources/docs/openapi.yaml`](app/src/main/resources/docs/openapi.yaml)

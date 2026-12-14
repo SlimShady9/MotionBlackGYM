@@ -1,6 +1,7 @@
 package com.epam.service;
 
 import java.util.Objects;
+import java.util.Optional;
 
 import com.epam.dao.TraineeDao;
 import com.epam.dao.TrainerDao;
@@ -50,6 +51,12 @@ public class AuthenticationService {
         log.debug("Authentication succeeded");
         return user;
 	}
+
+    public Optional<User> findActiveUserById(Integer id) {
+        return traineeDao.get(id).<User>map(user -> user)
+            .or(() -> trainerDao.get(id).map(user -> user))
+            .filter(user -> Boolean.TRUE.equals(user.getIsActive()));
+    }
 
 	public void changePassword(ChangePasswordRequest changePasswordRequest) {
 	    Objects.requireNonNull(changePasswordRequest, "Change password request is missing");

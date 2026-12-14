@@ -8,15 +8,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+
 import com.epam.domain.TrainingType;
 import com.epam.dto.request.CreateTrainingRequest;
-import com.epam.dto.request.Credentials;
 import com.epam.dto.request.TraineeTrainingFilter;
 import com.epam.dto.request.TrainerTrainingFilter;
 import com.epam.facade.GymFacade;
@@ -34,13 +33,12 @@ public class TrainingController {
 
     @Operation(summary = "Find a trainee's trainings")
     @GetMapping("/trainees/{username}/trainings")
-    public List<TraineeTraining> traineeTrainings(@RequestAttribute(RequestFilter.CREDENTIALS) Credentials credentials,
-        @PathVariable String username, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date from,
+    public List<TraineeTraining> traineeTrainings(@PathVariable String username, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date from,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date to,
         @RequestParam(required = false) String trainerName, @RequestParam(required = false) TrainingType trainingType) {
-        return facade.findTraineeTrainings(credentials, new TraineeTrainingFilter(username, from, to, trainerName, trainingType))
+        return facade.findTraineeTrainings(new TraineeTrainingFilter(username, from, to, trainerName, trainingType))
             .stream().map(training -> {
-                var trainer = facade.getTrainer(credentials, training.trainerId());
+                var trainer = facade.getTrainer(training.trainerId());
                 return new TraineeTraining(training.trainingName(), training.date(), training.trainingType(),
                     training.trainingDuration(), trainer.firstName() + " " + trainer.lastName());
             }).toList();
@@ -48,26 +46,24 @@ public class TrainingController {
 
     @Operation(summary = "Find a trainer's trainings")
     @GetMapping("/trainers/{username}/trainings")
-    public List<TrainerTraining> trainerTrainings(@RequestAttribute(RequestFilter.CREDENTIALS) Credentials credentials,
-        @PathVariable String username, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date from,
+    public List<TrainerTraining> trainerTrainings(@PathVariable String username, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date from,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date to,
         @RequestParam(required = false) String traineeName) {
         // Shared trainings retain all participant names instead of selecting one arbitrarily.
-        return facade.findTrainerTrainings(credentials, new TrainerTrainingFilter(username, from, to, traineeName))
+        return facade.findTrainerTrainings(new TrainerTrainingFilter(username, from, to, traineeName))
             .stream().map(training -> new TrainerTraining(training.trainingName(), training.date(), training.trainingType(),
                 training.trainingDuration(), training.traineeIds().stream().map(id -> {
-                    var trainee = facade.getTrainee(credentials, id);
+                    var trainee = facade.getTrainee(id);
                     return trainee.firstName() + " " + trainee.lastName();
                 }).toList())).toList();
     }
 
     @Operation(summary = "Add a training")
     @PostMapping("/trainings")
-    public ResponseEntity<Void> createTraining(@RequestAttribute(RequestFilter.CREDENTIALS) Credentials credentials,
-        @Valid @RequestBody TrainingCreate request) {
-        var trainee = facade.getTraineeByUsername(credentials, request.traineeUsername());
-        var trainer = facade.getTrainerByUsername(credentials, request.trainerUsername());
-        facade.createTraining(credentials, new CreateTrainingRequest(List.of(trainee.userId()), trainer.userId(),
+    public ResponseEntity<Void> createTraining(@Valid @RequestBody TrainingCreate request) {
+        var trainee = facade.getTraineeByUsername(request.traineeUsername());
+        var trainer = facade.getTrainerByUsername(request.trainerUsername());
+        facade.createTraining(new CreateTrainingRequest(List.of(trainee.userId()), trainer.userId(),
             request.trainingName(), trainer.specialization(), request.trainingDate(), request.trainingDuration()));
         return ResponseEntity.ok().build();
     }
@@ -75,7 +71,7 @@ public class TrainingController {
     @Operation(summary = "List the training type catalogue")
     @GetMapping("/training-types")
     public List<com.epam.dao.TrainingTypeDao.Entry> trainingTypes(
-        @RequestAttribute(RequestFilter.CREDENTIALS) Credentials credentials) {
-        return facade.getTrainingTypes(credentials);
+        ) {
+        return facade.getTrainingTypes();
     }
 }
