@@ -29,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(classes = App.class, properties = {
     "security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     "security.jwt.lifetime=PT2M",
+    "security.cors.allowed-origins=http://localhost:3000, http://localhost:3001",
     "security.actuator.username=actuator-test",
     "security.actuator.password=actuator-test-password"
 })
@@ -121,6 +122,86 @@ class GymControllerTest {
             "{\"username\":\" \",\"password\":\"password\"}").getResponse().getStatus());
         assertEquals(400, postResult("/api/login", null,
             "{\"username\":\"user\",\"password\":\" \"}").getResponse().getStatus());
+    }
+
+    @Test
+    void appliesCorsToPreflightAndAuthenticatedRequests() throws Exception {
+        var allowedOrigin = "http://localhost:3000";
+        var preflight = mvc.perform(options("/api/training-types")
+            .header("Origin", allowedOrigin)
+            .header("Access-Control-Request-Method", "GET")
+            .header("Access-Control-Request-Headers", "authorization,content-type"))
+            .andReturn().getResponse();
+        assertEquals(200, preflight.getStatus());
+        assertEquals(allowedOrigin, preflight.getHeader("Access-Control-Allow-Origin"));
+        assertTrue(preflight.getHeader("Access-Control-Allow-Headers").contains("authorization"));
+        assertNull(preflight.getHeader("Access-Control-Allow-Credentials"));
+
+        var secondOrigin = mvc.perform(options("/api/training-types")
+            .header("Origin", "http://localhost:3001")
+            .header("Access-Control-Request-Method", "GET"))
+            .andReturn().getResponse();
+        assertEquals(200, secondOrigin.getStatus());
+        assertEquals("http://localhost:3001", secondOrigin.getHeader("Access-Control-Allow-Origin"));
+
+        assertEquals(403, mvc.perform(options("/api/training-types")
+            .header("Origin", "http://untrusted.example")
+            .header("Access-Control-Request-Method", "GET"))
+            .andReturn().getResponse().getStatus());
+        assertEquals(403, mvc.perform(options("/api/training-types")
+            .header("Origin", allowedOrigin)
+            .header("Access-Control-Request-Method", "TRACE"))
+            .andReturn().getResponse().getStatus());
+        assertEquals(403, mvc.perform(options("/api/training-types")
+            .header("Origin", allowedOrigin)
+            .header("Access-Control-Request-Method", "GET")
+            .header("Access-Control-Request-Headers", "x-untrusted"))
+            .andReturn().getResponse().getStatus());
+        assertEquals(403, mvc.perform(get("/api/training-types").header("Origin", "http://untrusted.example"))
+            .andReturn().getResponse().getStatus());
+
+        var unauthenticated = mvc.perform(get("/api/training-types").header("Origin", allowedOrigin))
+            .andReturn().getResponse();
+        assertEquals(401, unauthenticated.getStatus());
+        assertEquals(allowedOrigin, unauthenticated.getHeader("Access-Control-Allow-Origin"));
+
+        var user = register("/api/trainees", "{\"firstName\":\"Cors\",\"lastName\":\"Test\"}");
+        var authenticated = mvc.perform(get("/api/training-types").header("Origin", allowedOrigin)
+            .header("Authorization", basic(user))).andReturn().getResponse();
+        assertEquals(200, authenticated.getStatus());
+        assertEquals(allowedOrigin, authenticated.getHeader("Access-Control-Allow-Origin"));
+
+        var registration = mvc.perform(post("/api/trainees").header("Origin", allowedOrigin)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"firstName\":\"Cors\",\"lastName\":\"Location\"}")).andReturn().getResponse();
+        assertEquals(201, registration.getStatus());
+        assertEquals("Location", registration.getHeader("Access-Control-Expose-Headers"));
+    }
+
+    @Test
+    void logoutRevokesOnlyTheCurrentToken() throws Exception {
+        var user = register("/api/trainees", "{\"firstName\":\"Logout\",\"lastName\":\"Test\"}");
+        var firstToken = basic(user);
+        var secondToken = basic(user);
+
+        assertEquals(401, postResult("/api/logout", null, "").getResponse().getStatus());
+        assertEquals(204, postResult("/api/logout", firstToken, "").getResponse().getStatus());
+        assertEquals(401, getResult("/api/training-types", firstToken).getResponse().getStatus());
+        assertEquals(401, postResult("/api/logout", firstToken, "").getResponse().getStatus());
+        assertEquals(200, getResult("/api/training-types", secondToken).getResponse().getStatus());
+    }
+
+    @Test
+    void blocksLoginAfterThreeFailuresEvenWithCorrectPassword() throws Exception {
+        var user = register("/api/trainees", "{\"firstName\":\"Locked\",\"lastName\":\"Login\"}");
+        var wrong = json.writeValueAsString(java.util.Map.of(
+            "username", user.get("username").asString(), "password", "wrong-password"));
+        for (int attempt = 0; attempt < 3; attempt++) {
+            assertEquals(401, postResult("/api/login", null, wrong).getResponse().getStatus());
+        }
+        var blocked = postResult("/api/login", null, json.writeValueAsString(user)).getResponse();
+        assertEquals(401, blocked.getStatus());
+        assertTrue(blocked.getContentAsString().contains("Invalid credentials"));
     }
 
     @Test

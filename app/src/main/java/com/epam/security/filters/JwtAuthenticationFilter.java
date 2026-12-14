@@ -9,6 +9,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.epam.security.jwt.JwtService;
 import com.epam.service.AuthenticationService;
+import com.epam.service.RevokedTokenService;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,10 +20,14 @@ public final class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final AuthenticationService authenticationService;
+    private final RevokedTokenService revokedTokenService;
 
-    public JwtAuthenticationFilter(JwtService jwtService, AuthenticationService authenticationService) {
+    public JwtAuthenticationFilter(
+        JwtService jwtService, AuthenticationService authenticationService, RevokedTokenService revokedTokenService
+    ) {
         this.jwtService = jwtService;
         this.authenticationService = authenticationService;
+        this.revokedTokenService = revokedTokenService;
     }
 
     @Override
@@ -51,6 +56,9 @@ public final class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (verifiedToken.isEmpty()) {
             return false;
         }
+        if (revokedTokenService.isRevoked(verifiedToken.get().tokenId())) {
+            return false;
+        }
         int userId;
         try {
             userId = Integer.parseInt(verifiedToken.get().subject());
@@ -63,6 +71,7 @@ public final class JwtAuthenticationFilter extends OncePerRequestFilter {
         var authentication = UsernamePasswordAuthenticationToken.authenticated(
             Integer.toString(userId), null, List.of()
         );
+        authentication.setDetails(verifiedToken.get());
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);

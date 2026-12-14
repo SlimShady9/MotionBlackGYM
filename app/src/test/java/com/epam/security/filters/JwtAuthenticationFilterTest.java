@@ -24,6 +24,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.epam.security.jwt.JwtService;
 import com.epam.domain.Trainee;
 import com.epam.service.AuthenticationService;
+import com.epam.service.RevokedTokenService;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;
@@ -43,7 +44,7 @@ class JwtAuthenticationFilterTest {
     void authenticatesValidBearerToken() throws Exception {
         var authentication = mock(AuthenticationService.class);
         when(authentication.findActiveUserById(1)).thenReturn(Optional.of(new Trainee()));
-        var filter = new JwtAuthenticationFilter(service(), authentication);
+        var filter = new JwtAuthenticationFilter(service(), authentication, mock(RevokedTokenService.class));
         var request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer " + token(new Date(System.currentTimeMillis() + 60_000)));
         var response = new MockHttpServletResponse();
@@ -59,7 +60,7 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void rejectsExpiredBearerToken() throws Exception {
-        var filter = new JwtAuthenticationFilter(service(), mock(AuthenticationService.class));
+        var filter = new JwtAuthenticationFilter(service(), mock(AuthenticationService.class), mock(RevokedTokenService.class));
         var request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer " + token(new Date(System.currentTimeMillis() - 1_000)));
         var response = new MockHttpServletResponse();
@@ -77,7 +78,7 @@ class JwtAuthenticationFilterTest {
     void rejectsValidTokenForUnavailableUser() throws Exception {
         var authentication = mock(AuthenticationService.class);
         when(authentication.findActiveUserById(1)).thenReturn(Optional.empty());
-        var filter = new JwtAuthenticationFilter(service(), authentication);
+        var filter = new JwtAuthenticationFilter(service(), authentication, mock(RevokedTokenService.class));
         var request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer " + token(new Date(System.currentTimeMillis() + 60_000)));
         var response = new MockHttpServletResponse();

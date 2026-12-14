@@ -19,10 +19,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import com.epam.dao.TraineeDao;
+import com.epam.dao.LoginAttemptDao;
+import com.epam.dao.RevokedTokenDao;
 import com.epam.dao.TrainerDao;
 import com.epam.dao.TrainingDao;
 import com.epam.dao.TrainingTypeDao;
 import com.epam.dao.impl.dba.TraineeDbDao;
+import com.epam.dao.impl.dba.LoginAttemptDbDao;
+import com.epam.dao.impl.dba.RevokedTokenDbDao;
 import com.epam.dao.impl.dba.TrainerDbDao;
 import com.epam.dao.impl.dba.TrainingDbDao;
 import com.epam.dao.impl.dba.TrainingTypeDbDao;
@@ -42,6 +46,16 @@ import jakarta.persistence.Persistence;
 @Configuration
 @EnableTransactionManagement
 public class DbaConfig {
+
+    @Bean
+    public RevokedTokenDao revokedTokenDao() {
+        return new RevokedTokenDbDao();
+    }
+
+    @Bean
+    public LoginAttemptDao loginAttemptDao() {
+        return new LoginAttemptDbDao();
+    }
 
     @Bean
     @Profile("dev | prod")

@@ -58,6 +58,10 @@ public class AuthenticationService {
             .filter(user -> Boolean.TRUE.equals(user.getIsActive()));
     }
 
+    public Optional<Integer> findUserIdByUsername(String username) {
+        return findUserByUsername(username).map(User::getUserId);
+    }
+
 	public void changePassword(ChangePasswordRequest changePasswordRequest) {
 	    Objects.requireNonNull(changePasswordRequest, "Change password request is missing");
 		AuthenticationValidator.validateUsername(changePasswordRequest.username());
@@ -87,16 +91,17 @@ public class AuthenticationService {
 	}
 
 	private User getUserByCredentials(String username) {
-
-        var trainee = traineeDao.findByUsername(username);
-        var trainer = trainerDao.findByUsername(username);
-
-        return trainee
-            .<User>map(te -> te)
-            .or(() -> trainer.map(tr -> tr))
+        return findUserByUsername(username)
             .orElseThrow(() -> {
                 log.warn("Authentication failed: invalid credentials");
                 return new InvalidCredentialsExcepcion(username);
             });
 	}
+
+    private Optional<User> findUserByUsername(String username) {
+        var trainee = traineeDao.findByUsername(username);
+        return trainee
+            .<User>map(te -> te)
+            .or(() -> trainerDao.findByUsername(username).map(tr -> tr));
+    }
 }

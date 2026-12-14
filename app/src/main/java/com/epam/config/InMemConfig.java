@@ -9,10 +9,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 import com.epam.dao.TraineeDao;
+import com.epam.dao.LoginAttemptDao;
+import com.epam.dao.RevokedTokenDao;
 import com.epam.dao.TrainerDao;
 import com.epam.dao.TrainingDao;
 import com.epam.dao.TrainingTypeDao;
 import com.epam.dao.impl.mem.TraineeDaoInMem;
+import com.epam.dao.impl.mem.LoginAttemptDaoInMem;
+import com.epam.dao.impl.mem.RevokedTokenDaoInMem;
 import com.epam.dao.impl.mem.TrainerDaoInMem;
 import com.epam.dao.impl.mem.TrainingDaoInMem;
 import com.epam.dao.impl.mem.TrainingTypeDaoInMem;
@@ -27,6 +31,16 @@ import com.epam.storage.UserIdGenerator;
 @Configuration
 @Profile("in-memory")
 public class InMemConfig {
+
+    @Bean
+    public RevokedTokenDao revokedTokenDao() {
+        return new RevokedTokenDaoInMem();
+    }
+
+    @Bean
+    public LoginAttemptDao loginAttemptDao(TraineeDao traineeDao, TrainerDao trainerDao) {
+        return new LoginAttemptDaoInMem(traineeDao, trainerDao);
+    }
 
     @Bean
     public static StorageDataPostProcessor storageDataPostProcessor(

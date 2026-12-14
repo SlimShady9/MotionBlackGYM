@@ -29,6 +29,10 @@ Defina tambien `ACTUATOR_USERNAME` y `ACTUATOR_PASSWORD` como credenciales
 tecnicas distintas de los usuarios de la API. La contraseña se guarda como
 BCrypt en memoria; proteja el archivo `.env`, pues contiene la contraseña en
 texto plano.
+Por defecto CORS no permite ningun origen distinto al de la API. Cuando haya
+un frontend, configure `CORS_ALLOWED_ORIGINS` con sus origenes exactos,
+separados por comas, por ejemplo `http://localhost:3000`. CORS se aplica a
+`/api/**`, no habilita cookies y no reemplaza la autenticacion.
 La configuracion JPA actual actualiza el esquema al iniciar, tambien en `prod`;
 revise esta politica antes de usar una base de produccion.
 
@@ -38,12 +42,18 @@ La API escucha en `http://localhost:8080/api`. El puerto puede cambiarse con
 El servidor embebido utiliza HTTP: para uso fuera de una maquina local configure
 HTTPS mediante un proxy inverso confiable; no envie credenciales ni tokens por
 una red sin cifrar. Registrar un trainee o trainer y `POST /api/login` son
-publicos. El login recibe usuario y contraseña y devuelve un JWT como texto. Los
-demas endpoints de `/api` requieren `Authorization: Bearer ...`. A excepcion
+publicos. El registro devuelve las credenciales generadas; el login recibe
+usuario y contraseña y devuelve un JWT como texto. Las demas rutas fuera de
+Actuator requieren `Authorization: Bearer ...`. A excepcion
 del cambio de contraseña, no se implementa autorizacion por propietario ni por
 rol, por lo que un usuario autenticado puede operar sobre otros perfiles.
-La seguridad esta en transicion: aun faltan bloqueo por intentos, revocacion de
-tokens, entrega segura de credenciales y JWT en el registro.
+Tras tres intentos fallidos, el login de la cuenta se bloquea por cinco minutos;
+los JWT emitidos previamente no se invalidan por el bloqueo. Los intentos de
+usuarios inexistentes no tienen limite por cuenta. La seguridad esta en
+transicion: `POST /api/logout` revoca el token actual, sin afectar a los otros
+tokens del usuario. Las revocaciones expiradas se eliminan cada hora; aun falta
+el manejo de solicitudes simultaneas de logout con el mismo token. En `local`,
+las revocaciones se pierden al reiniciar y no se comparten entre instancias.
 
 La autenticacion mediante `AuthenticationAspect` en la facade solo se aplica
 con el perfil `local`. En `dev` y `prod`, las llamadas directas a la facade no

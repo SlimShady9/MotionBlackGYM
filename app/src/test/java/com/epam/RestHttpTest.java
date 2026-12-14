@@ -105,6 +105,11 @@ class RestHttpTest {
         given().port(port).get("/api/training-types").then().statusCode(401)
             .header("WWW-Authenticate", containsString("Bearer"));
 
+        given().port(port).get("/ruta-no-registrada").then().statusCode(401)
+            .header("WWW-Authenticate", containsString("Bearer"));
+        given().port(port).auth().oauth2(token)
+            .get("/ruta-no-registrada").then().statusCode(404);
+
         given().port(port).auth().oauth2(token)
             .get("/api/trainees/{username}", username).then().statusCode(200)
             .body("username", equalTo(username));
@@ -127,6 +132,14 @@ class RestHttpTest {
         given().port(port).contentType("application/json")
             .body(java.util.Map.of("username", "actuator-test", "password", "actuator-test-password"))
             .post("/api/login").then().statusCode(401);
+    }
+
+    @Test
+    void rejectsCrossOriginRequestsByDefault() {
+        given().port(port)
+            .header("Origin", "http://localhost:3000")
+            .header("Access-Control-Request-Method", "POST")
+            .options("/api/login").then().statusCode(403);
     }
 
     private String login(String username, String password) {

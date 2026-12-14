@@ -1,15 +1,22 @@
 package com.epam.config;
 
+import java.time.Clock;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.epam.dao.TraineeDao;
+import com.epam.dao.LoginAttemptDao;
+import com.epam.dao.RevokedTokenDao;
 import com.epam.dao.TrainerDao;
 import com.epam.facade.GymFacade;
 import com.epam.security.AuthenticationAspect;
 import com.epam.service.AuthenticationService;
+import com.epam.service.LoginAttemptService;
+import com.epam.service.RevokedTokenService;
 import com.epam.service.TraineeService;
 import com.epam.service.TrainerService;
 import com.epam.service.TrainingService;
@@ -24,7 +31,18 @@ import io.micrometer.core.instrument.MeterRegistry;
  */
 @Configuration
 @EnableAspectJAutoProxy
+@EnableScheduling
 public class ServiceConfig {
+
+    @Bean
+    public LoginAttemptService loginAttemptService(LoginAttemptDao loginAttemptDao) {
+        return new LoginAttemptService(loginAttemptDao, Clock.systemUTC());
+    }
+
+    @Bean
+    public RevokedTokenService revokedTokenService(RevokedTokenDao revokedTokenDao) {
+        return new RevokedTokenService(revokedTokenDao, Clock.systemUTC());
+    }
 
     @Bean
     public PasswordGenerator passwordGenerator() {
@@ -79,8 +97,9 @@ public class ServiceConfig {
         TraineeService traineeService,
         TrainerService trainerService,
         TrainingService trainingService,
-        AuthenticationService authenticationService
+        AuthenticationService authenticationService,
+        RevokedTokenService revokedTokenService
     ) {
-        return new GymFacade(traineeService, trainerService, trainingService, authenticationService);
+        return new GymFacade(traineeService, trainerService, trainingService, authenticationService, revokedTokenService);
     }
 }

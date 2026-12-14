@@ -68,6 +68,13 @@ paths:
               schema: { type: string }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /logout:
+    post:
+      summary: Revoke the current JWT
+      description: Other tokens issued to the same user remain valid.
+      responses:
+        '204': { description: Current token revoked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /users/{username}/password:
     parameters:
       - { $ref: '#/components/parameters/Username' }

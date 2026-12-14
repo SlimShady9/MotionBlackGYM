@@ -6,6 +6,8 @@
     <persistence-unit name="motionblackgym" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
         <class>com.epam.dao.entity.UserEntity</class>
+        <class>com.epam.dao.entity.LoginAttemptEntity</class>
+        <class>com.epam.dao.entity.RevokedTokenEntity</class>
         <class>com.epam.dao.entity.TraineeEntity</class>
         <class>com.epam.dao.entity.TrainerEntity</class>
         <class>com.epam.dao.entity.TrainingEntity</class>

@@ -1,8 +1,6 @@
 package com.epam.config;
 
-import java.time.Duration;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -10,9 +8,7 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import com.epam.facade.GymFacade;
-import com.epam.security.jwt.JwtService;
 import com.epam.web.handler.ApiExceptionHandler;
-import com.epam.web.AuthenticationController;
 import com.epam.web.TraineeController;
 import com.epam.web.TrainerController;
 import com.epam.web.TrainingController;

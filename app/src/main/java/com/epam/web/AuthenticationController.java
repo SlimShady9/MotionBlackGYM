@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.epam.security.jwt.JwtService;
+import com.epam.security.jwt.JwtService.VerifiedToken;
 import com.epam.dto.request.ChangePasswordRequest;
 import com.epam.dto.request.Credentials;
 import com.epam.facade.GymFacade;
@@ -59,6 +60,16 @@ public class AuthenticationController {
         var token = jwtService.createToken(Objects.requireNonNull(auth.getName()).toString(),
             Instant.now().plus(tokenLifetime));
         return token;
+    }
+
+    @Operation(summary = "Revoke the current JWT")
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(Authentication authentication) {
+        if (!(authentication.getDetails() instanceof VerifiedToken token)) {
+            throw new IllegalStateException("Verified token details are required for logout");
+        }
+        facade.revokeToken(token.tokenId(), token.expiresAt());
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Change a password")

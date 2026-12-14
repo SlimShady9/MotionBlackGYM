@@ -13,6 +13,7 @@ import org.springframework.security.core.AuthenticationException;
 import com.epam.domain.exeception.InactiveUserException;
 import com.epam.domain.exeception.InvalidCredentialsExcepcion;
 import com.epam.service.AuthenticationService;
+import com.epam.service.LoginAttemptService;
 
 import lombok.AllArgsConstructor;
 
@@ -23,6 +24,7 @@ import lombok.AllArgsConstructor;
 public class JwtAuthenticationProvider implements AuthenticationProvider{
 
     private final AuthenticationService authenticationService;
+    private final LoginAttemptService loginAttemptService;
 
 	@Override
 	public @Nullable Authentication authenticate(Authentication authentication) throws AuthenticationException {
@@ -34,13 +36,24 @@ public class JwtAuthenticationProvider implements AuthenticationProvider{
             || !(authentication.getCredentials() instanceof String password) || password.isBlank()) {
             throw new BadCredentialsException("Invalid credentials");
         }
+        var userId = authenticationService.findUserIdByUsername(username)
+            .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+        if (loginAttemptService.hasReachedMaxAttempts(userId)) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
         try {
             var user = authenticationService.validateCredentials(username, password);
-            var userId = Objects.requireNonNull(user.getUserId(), "Authenticated user must have an ID");
-            return UsernamePasswordAuthenticationToken.authenticated(userId.toString(), null, List.of());
+            if (!Objects.equals(userId, user.getUserId())) {
+                throw new BadCredentialsException("Invalid credentials");
+            }
         } catch (InvalidCredentialsExcepcion | InactiveUserException exception) {
+            loginAttemptService.recordFailedAttempt(userId);
             throw new BadCredentialsException("Invalid credentials", exception);
         }
+        if (!loginAttemptService.recordSuccessfulAttempt(userId)) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+        return UsernamePasswordAuthenticationToken.authenticated(userId.toString(), null, List.of());
 	}
 
 	@Override

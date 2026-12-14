@@ -1,5 +1,6 @@
 package com.epam.facade;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -20,6 +21,7 @@ import com.epam.dto.response.TraineeResponse;
 import com.epam.dto.response.TrainerResponse;
 import com.epam.dto.response.TrainingResponse;
 import com.epam.service.AuthenticationService;
+import com.epam.service.RevokedTokenService;
 import com.epam.service.TraineeService;
 import com.epam.service.TrainerService;
 import com.epam.service.TrainingService;
@@ -31,17 +33,24 @@ public class GymFacade {
     private final TrainerService trainerService;
     private final TrainingService trainingService;
     private final AuthenticationService authenticationService;
+    private final RevokedTokenService revokedTokenService;
 
     public GymFacade(
         TraineeService traineeService,
         TrainerService trainerService,
         TrainingService trainingService,
-        AuthenticationService authenticationService
+        AuthenticationService authenticationService,
+        RevokedTokenService revokedTokenService
     ) {
         this.traineeService = traineeService;
         this.trainerService = trainerService;
         this.trainingService = trainingService;
         this.authenticationService = authenticationService;
+        this.revokedTokenService = revokedTokenService;
+    }
+
+    public void revokeToken(String tokenId, Instant expiresAt) {
+        revokedTokenService.revoke(tokenId, expiresAt);
     }
 
     public void changePassword(ChangePasswordRequest request) {
